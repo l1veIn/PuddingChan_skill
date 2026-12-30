@@ -12,7 +12,7 @@
 
 ## 2. 导出并看图
 
-向 `dnf_motion_control` 补充同职业 `project` 和本次 `segment`。导出用 CPU，需要本机可调用 ffmpeg、ffprobe 和 libx264。预查和规划无需这些程序。输出在工坊项目 `stages/02_pilot/control/` 下的新目录，保留 MP4、PNG 和 JSON。不得把原版参考片当角色回片。
+向 `dnf_motion_control` 补充同职业 `project` 和本次 `segment`。导出用 CPU。已委托布丁云角色时，先用 `studio_cloud_environment` 按[云端角色制作环境](hosts.md#云端角色制作环境)准备托管工具。通过 PyAV 编码、回读并核对实际帧数和时长。旧手工环境也可使用原有 ffmpeg、ffprobe 和 libx264。预查和规划无需这些程序。输出在工坊项目 `stages/02_pilot/control/` 下的新目录，保留 MP4、PNG 和 JSON。不得把原版参考片当角色回片。
 
 - 对照 PNG 上排是本机原装，下排是控制人偶。蓝色是走跑动作中远侧肢体的二维遮挡提示，没有度量深度。录像技能段保留原始姿态。看脚底、交叉腿、两手、发梢和衣摆。遇到 `smear_review` 或 `coat_review`，重点看速度残影、遮臂与长衣摆。没有视觉能力时交给能看图的审阅者。
 - 同一套姿态独立编码两份 24 fps 控片。`video` 指向本地母片 `motion.mp4`（124 帧），`cloud_video` 指向 `cloud.mp4`（120 帧，视频流与容器均为 5.000 秒）。`dnf_motion_prepare` 分别写出 `motion` 与 `cloud_motion`。

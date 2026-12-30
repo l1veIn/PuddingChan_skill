@@ -121,7 +121,7 @@
 
 ### DSH 在 Windows 上没有命令行权限
 
-如果 pwsh 报 SetNamedSecurityInfoW 或需要额外批准，停止重复探测和请求提权。优先用已接入的 MCP。用 pudding_doctor 读取环境状态，用 studio_list_projects 和 studio_get_status 取项目，按品类查本机资料，角色演出用 studio_layers，界面和数字用 studio_interface，音效用 studio_sfx，文字字体用 dnf_font_inspect。让工具使用已配置的游戏路径，避免让模型展开环境变量。只有宿主已经提供可信 Python 且未指定独立工具包时，工坊才可自动准备内置运行时。这个过程不下载 Python 或依赖。环境缺失时如实说明。
+如果 pwsh 报 SetNamedSecurityInfoW 或需要额外批准，停止重复探测和请求提权。优先用已接入的 MCP。用 pudding_doctor 读取环境状态，用 studio_list_projects 和 studio_get_status 取项目，按品类查本机资料，角色演出用 studio_layers，界面和数字用 studio_interface，音效用 studio_sfx，文字字体用 dnf_font_inspect。让工具使用已配置的游戏路径，避免让模型展开环境变量。布丁云角色制作按[云端角色制作环境](#云端角色制作环境)直接通过 MCP 检查、准备基础工具，不用 Shell。已有手工配置和本机显卡路径按各自要求核对。
 单帧觉醒立绘从取证到排版、封包见 [演出层](extras.md)。先查画布，再下单。每次请求只填该 action 接受的字段。云图结果见 [定妆与复核](art-review.md)。禁止把带签名的成图链接、密钥或令牌放入交接文档。
 
 ### 在 DSH 里跟进任务
@@ -179,16 +179,29 @@ function Invoke-PuddingTool([string]$Tool, [hashtable]$Data) {
 }
 Invoke-PuddingTool pudding_doctor @{}
 Invoke-PuddingTool studio_list_projects @{}
-Invoke-PuddingTool studio_media @{action="probe"}
+# 仅在已确认工具可用且要核实云端角色制作条件时执行以下只读检查。
+Invoke-PuddingTool studio_cloud_environment @{action="status"}
 ```
 
 DSH、DeepSeek 等上下文较短的助手每次只处理一件事。先列项目，取当前一个项目的状态，再按类型只处理一个 IMG、一组声音或一个动作。对长结果按 offset、limit 翻页或用 Select-Object 提取字段；保留原始文件。JSON 解析错误先检查退出码和编码。不要让模型复述长路径清单。文本模型没有视觉时交接图像复核，不能凭自动得分代签。
 
+## 云端角色制作环境
+
+适用于布丁云角色本体和混用方案中的云端工序。只看原版、查项目、算预算、讨论方案或尚未选渠道时，不下载任何组件。玩家也可在「创作设置 → 云端制作环境」查看路径和进度。仅需助手接手时，按下面顺序操作。
+
+1. 先查 `tools/list`。调用 `studio_cloud_environment {"action":"status"}`，只检查，不上传、不扣点。精简 MCP 没显示该工具时核对完整 MCP 或同版 CLI 的 `pudding runtime cloud-status`。若两者都没有，提示升级布丁酱并重新连接助手，不要让玩家手工装依赖。
+2. 读取 `ready`、`version`、`root`、`download_bytes`、`required_bytes`、`free_bytes` 和 `message`。已就绪直接复用。需要下载时，告诉玩家预计下载量、预留空间和保存位置。磁盘可用量未知不当作零，确实不足时提示清理该盘，不擅自移动或删除项目。项目保存位置与工具目录相互独立。
+3. 玩家明确委托使用布丁云制作角色后，缺工具由一名协调者调用 `studio_cloud_environment {"action":"prepare"}`，或使用同版 CLI `pudding runtime prepare-cloud`。两个入口选一个，不为每个项目重复准备或新建授权待办。布丁酱从国内镜像按需取回固定版本，核对哈希，隔离在应用数据目录。无需安装系统 Python、FFmpeg、ffprobe、本机 H3 或 ComfyUI。禁止使用 winget、pip、自行搜索下载源、改系统 PATH 或切换生成渠道。工具准备不授予上传、扣点、安装游戏补丁或投稿权限。
+4. 核实 `ready=true` 后运行 `studio_craft {"action":"check"}`，查看 `cpu_missing` 和实际报告。云端分支允许 `h3_ready=false`。图像处理、姿势匹配和复取用托管的 Python、Pillow、NumPy、SciPy、scikit-learn 等组件，以当前版本清单为准。PyAV 负责 H.264 编解码，逐片核对实际时长和帧数。辅助脚本 `scripts/lanes.py`、`scripts/cloud_queue.py`、`scripts/compare_native.py` 用回执 `root` 下的 `python.exe` 绝对路径启动，参数和路径分开传递，建议加 `-X utf8 -B`。文档中的 `python` 只是已核实解释器的简写。无 Shell 时沿用 [MCP 单录](craft-sop.md#布丁云单录)，不要为赶进度擅自改用更贵的排期。
+5. 下载中断或客户端切换后先重查 `status`，仍缺组件时通过原通道重试。有校验错误不能跳过。工具准备失败时保留已有项目、定妆、母片和订单，说明卡在哪一步。恢复后从原项目查在途和已完成任务，优先复用，不重发订单。缺组件或 H3 不可用不能作为重复付费的依据。
+
+独立 Buff、语音和其他品类按各自指南检查，不能把角色环境就绪当作这些品类的编码器可用。Buff 另需已获许可的本机 RAD 编码器，语音转码另需支持 libvorbis 的 FFmpeg。
+
 ## 生成运行时
 
-- 独立 EXE 能执行原版检索、回放、工程管理、语音对账和 IMG 封包。工艺中的像素处理、视频解码和生成需要相应运行时。未指定环境时先探测本机可用解释器与 ComfyUI。已有可用运行时直接沿用，避免覆盖。没有显卡可在 CPU 做取证、控制片、配音、封包与审核，动态生成可选获授权的云端或导入已有片。
-- 初次使用，助手按实际结果调用 `pudding runtime init --python <解释器绝对路径> --game <已确认的ImagePacks2>`。它将内置生产工具展开到用户数据目录，返回版本路径，保留已有目录，不装模型。studio_craft 的 check 返回 cpu_missing、h3_ready 和报告。本地 H3 不可用时仍可走 CPU 路径。
-- CPU 依赖按 check 返回的模块名补齐。PIL 对应 Pillow，cv2 由 opencv-python-headless 或 opencv-python 提供，二者只选一个。已有可用的 cv2 就沿用，新建无窗口的 CPU 环境优先选择 opencv-python-headless。sklearn 对应 scikit-learn，其他常见模块为 numpy、scipy、av、psutil。优先使用已有可用的 64 位解释器。缺库时由助手在独立虚拟环境补齐并复跑 check，只在其中安装缺少的项。无法加载二进制模块时再实际 import 检查，不用只找得到包名作为成功证据。独立的帧表与图像演出编码主要使用 NumPy 和 Pillow。Buff 另需 av 和已获许可的本机 RAD 编码器，重建录像控制片和处理旧片需要 ffmpeg、ffprobe。云端提交视频前也要能调用 ffprobe 校验真实时长。
+- 独立 EXE 能执行原版检索、回放、工程管理、语音对账和 IMG 封包。工艺中的像素处理、视频解码和生成需要相应运行时。云端角色优先走上节的托管工具。仅在需要本机录制时探测 ComfyUI。已有可用运行时直接沿用，避免覆盖。没有显卡可在 CPU 做取证、控制片、配音、封包与审核，动态生成可选获授权的云端或导入已有片。
+- 玩家选用手动配置的本机工艺环境时，助手按实际结果调用 `pudding runtime init --python <解释器绝对路径> --game <已确认的ImagePacks2>`。它将内置生产工具展开到用户数据目录，返回版本路径，保留已有目录，不装模型。studio_craft 的 check 返回 cpu_missing、h3_ready 和报告。本地 H3 不可用时仍可走 CPU 路径。
+- 以下仅用于诊断旧版手工环境。CPU 依赖按 check 返回的模块名核对。PIL 对应 Pillow，cv2 由 opencv-python-headless 或 opencv-python 提供，二者只选一个。已有可用的 cv2 就沿用，新建无窗口的 CPU 环境优先选择 opencv-python-headless。sklearn 对应 scikit-learn，其他常见模块为 numpy、scipy、av、psutil。优先使用已有可用的 64 位解释器。不要在布丁酱托管目录或系统解释器安装其他包。无法加载二进制模块时再实际 import 检查，不用只找得到包名作为成功证据。独立的帧表与图像演出编码主要使用 NumPy 和 Pillow。Buff 另需 av 和已获许可的本机 RAD 编码器，旧手工环境未配置托管媒体工具时，原有 ffmpeg 和 ffprobe 路径仍可用。
 - 已有可信工艺目录时在工坊的生成设置里选择含 新工艺.py 和 配置.json 的目录，以及 Python 可执行文件。核对配置中的游戏目录、工作区、ComfyUI、模型、端口与共享锁。本地录制还要检查 ComfyUI 的解释器和节点。不能从他人目录复制密钥或虚拟环境。用 `pudding runtime plan` 只演练本地模型部署。展示许可、磁盘量和下载计划，用户同意后才可由助手运行 `pudding runtime install --agree-model-license`。取证和 CPU 工序无需下载模型。
 - PUDDING_BIN 指向同版 CLI。PUDDING_DATA_DIR、PUDDING_STUDIO_ROOT、PUDDING_GAME_DIR、PUDDING_KIT_DIR、PUDDING_PYTHON 可在单次隔离进程指定本地数据、项目、客户端、既有运行时和 CPU 解释器，优先于默认值。测试与实际用户目录分离，不把这些值写回开源仓库。
 - 助手只使用经过验证的发行二进制。Node 启动器在明确的 PUDDING_BIN、已安装的用户目录和真实 EXE 路径中查找。bootstrap 默认只验证本地文件。远端获取仅接受已确认 Release 的 HTTPS 地址和独立可信 SHA-256，校验通过才装。没有可核验发行件时停在本地，不猜下载地址。

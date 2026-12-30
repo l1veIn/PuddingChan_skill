@@ -71,6 +71,7 @@ description: 在布丁酱工坊制作、修改、预览与验收 DNF 补丁，�
 - 每轮本体审图都读 [灰边质检](references/art-review.md#灰边常规质检) 的 `edge_qc`，默认只检测。仅明确要求试修才开 `edge_repair`，候选另存，原帧不变。
 - 续做角色某段时，优先用一次 `studio_get_status {"project":"短ID","handoff":"28","frame":140}` 找该段的控制、回片、审图和指定装备帧，frame 为可选的原始零基帧号。按回执直读相关图，不递归 glob，不整读 run/state.json。同名的历史审图可能来自已退回版本，先确认种子和选用记录，不按修改时间自动签收。等待另起一次 compact 查询。
 - 使用 `pudding mcp --lite body` 时，优先看 [短会话操作](references/hosts.md#短会话操作) 和本步需要的几行。沿用本项目的委托、定妆和复核记录。本地新段可用 `studio_body_queue`，已选后用 `studio_review_batch`。两者均不替你判断画面。
+- **云端角色先检查本机工具**。查 `tools/list`，用 `studio_cloud_environment {"action":"status"}`。只有玩家已明确委托布丁云角色制作且 `ready=false` 时，才由助手调用同一工具 `{"action":"prepare"}`，无需额外待办。核实 `ready=true` 再做像素、视频处理。缺工具先查同版 CLI，旧客户端请升级。不要用 winget、pip 或自找下载源。无需本机 H3、系统 Python 或独立 FFmpeg。准备工具不授权上传或扣点。详见[云端角色制作环境](references/hosts.md#云端角色制作环境)。
 - **选好职业立即报本体预算**。用 `studio_video_budget` 传 `job`，续作用 `project`。按 [预算与复用](references/video.md) 说明布丁云和本机 ComfyUI，可分段混用。先核当前服务端现价和折扣，云端缺价就报待核价，暂停付费任务。说明参考图复杂程度、握点遮挡和返工会影响实际花费。建项后用 `configure` 记录约定模式和预留，持续登记待审、复用、返工及已复核的拼录组。报已花、预扣、预计还需区间与返工假设，没拿到完整账单就说未核实。预估不授权付费，不上传素材。
 - **本体时序**　按[动作证据](references/motion.md)查原始时间序列、重复停留与链接，测量实际画布、时窗和深度参考。
 - **整身与小样**　读 [制作工序](references/craft-sop.md) 和 [定妆、动作与穿帮检查](references/art-review.md)。新角色先根据原图和职业画布用 `studio_craft design_plan` 默认准备[四个不同方向](references/art-review.md#分轮定妆)，遵守指定数量和费用上限。正背定妆缩至原尺寸，实测走路与最难大动作，连播休闲待机、战斗待机、走路、奔跑。叠原装备作同屏对照。新动作不可借用原版裸身填补。
