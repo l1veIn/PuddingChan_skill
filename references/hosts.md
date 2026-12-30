@@ -35,15 +35,28 @@
 
 默认手动。只有玩家在桌面为该项目开启自动决策，才可由工坊按推荐代选或代审。助手必须先看证据并写理由。推荐值用候选 id 或 approve、reject。无法看图、证据有矛盾或需求含糊时省略推荐，请玩家判断。记录来源 automatic，不称玩家亲签。暂停时停止后续操作，不杀掉已提交的任务。任何模式都保留原工艺门禁。
 
+### 项目预算
+
+先查实时价格、账号与项目，说明本轮上传范围和花费区间。仅在 tools/list 的 authorization.operation 包含 project_budget 时使用。用实际 UID 字符串、项目和玩家同意的累计总上限替换示例。不要带 max_orders 或 input_sha256，不附随制作变化的过程文件。
+
+```json
+{"action":"request","project":"hero_v01","id":"budget-v1","kind":"authorize","title":"允许本项目使用布丁云，累计最多 1200 点","authorization":{"operation":"project_budget","account":"123","scope":"仅本角色的参考图、定妆、控制片与提示词，用于云端生图、动作视频和必要返修","max_credits":1200}}
+```
+
+- 立即 wait，核实 resolved、桌面 grant、账号、模式与 budget.active。它同时覆盖范围内的素材上传和付费，只能用于本项目本账号的生图和视频。确认后不需要十分钟续签，桌面可暂停或撤销，自动模式不能批准支出。
+- 每笔仍须先 inspect，检查素材用途，提交时复用同一 decision_id、实际输入摘要、本人账号、同意标志和该笔实时 credits 作为 max_credits。禁止把项目总额用作单笔报价。按既有规则复用同一订单键，不明结果不换号补发。额度不足先停，确需增额时以新 id 申请新的累计总额，旧授权失效，已占用不会清零。一次性授权只在未启用项目预算时单独使用。
+- get 的 budget.remaining_credits 是本机授权余量，reserved_credits 包含已提交的预留。多个助手共用，跨进程持久化，重启不重置。失败、退点或结果不明仍保守占用。实扣另查本项目订单和钱包，不能把预留说成实花。换机或此前已有单笔支出时先对账，只用可用余额授权后续工作，不能在两台设备分别领同一笔钱。只在额度、范围或账号变化时重新确认消费。
+- 旧版只有单次授权时说明限制，建议用同版新客户端，不绕过授权检查。
+
 ### 一次性授权
 
-发起 `kind:"authorize"` 时只申请一个明确操作。云单先 inspect，核对实时单价与已登录账号。用实际 UID 字符串、输入摘要、单笔上限和可读的素材范围替换以下示意值。
+未选项目预算的单次模式下，每次只申请一个明确操作。云单先 inspect，核对实时单价与已登录账号。用实际 UID 字符串、输入摘要、单笔上限和可读的素材范围替换以下示意值。
 
 ```json
 {"action":"request","project":"hero_v01","id":"shot-01-r1","kind":"authorize","title":"上传待机参考并生成一条视频","authorization":{"operation":"video","account":"123","input_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","max_credits":30,"max_orders":1,"scope":"本项目待机 5 秒，正背图及控制片，仅本次"}}
 ```
 
-- 项目启用待办后，云端生图用 image，视频用 video。仅桌面的 grant 有效，10 分钟内在 submit 或 body_submit 传 decision_id（对应待办 id）、原摘要、同一账号、原授权字段和限额。收据不触发下单。保留相同请求编号重试，先核实订单，绝不更号重扣。新素材、新账号或超限重新请求。自动模式也不得绕过。
+- 使用单次模式时，云端生图用 image，视频用 video。仅桌面的 grant 有效，10 分钟内在 submit 或 body_submit 传 decision_id（对应待办 id）、原摘要、同一账号、原授权字段和限额。收据不触发下单。保留相同请求编号重试，先核实订单，绝不更号重扣。新素材、新账号或超限重新请求。自动模式也不得绕过。
 - 另行上传、安装和公开投稿分别使用 upload、install、publish。明确告知目标及影响，独立确认。回执只表达意向，还要遵守执行端自身的确认和权限规则。禁止助手调用桌面的审批或策略设置。不得写入密码、访问凭据和签名链接。
 
 ## 短会话操作

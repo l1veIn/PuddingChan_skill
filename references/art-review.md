@@ -55,7 +55,7 @@
 {"action":"inspect","project":"hero_v01","take":"look01_front","model":"gpt-image-2.6-flare","size":"1024x1536","images":["stages/02_pilot/craft/画布_正面.png","context/reference-实际摘要.png"],"prompt":"图一决定正面姿势、格距、身高与落脚点，图二决定人物和服装。只画一人，朝屏幕右前方，双手留空、靴底完整。保留深色短披风、琥珀护目镜和青铜扣。纯灰底，无武器、无字、无边框。"}
 ```
 
-3. 用[一次性授权](hosts.md#一次性授权)申请 image，已启用待办的项目随单传 `decision_id`。获得本批上传和消费许可后，复用 inspect 的全部输入，将 action 换为 submit，补入 `expected_user_id`、`input_sha256`、`max_credits`（单张最高点数）、`upload_approved:true` 和 `spend_approved:true`。账号、价格或输入变化时先重新核对。登记返回的 job_id 与实际 model。
+3. 优先沿用[项目预算](hosts.md#项目预算)，单次模式才另申请 image。随单传 `decision_id`。获得本批上传和消费许可后，复用 inspect 的全部输入，将 action 换为 submit，补入 `expected_user_id`、`input_sha256`、`max_credits`（单张最高点数）、`upload_approved:true` 和 `spend_approved:true`。账号、价格或输入变化时先重新核对。登记返回的 job_id 与实际 model。
 4. 先用 compact 和 cloud_image_id 等状态变化，进入 succeeded 后调用下述 poll 落盘。只有旧版本无长等待时才每 5–10 秒调用 `{"action":"poll","project":"hero_v01","job_id":"实际的 aiimg_ 编号"}`。只有 succeeded 且有 image.path 才可引用。用 `read_image` 查看正面原稿后，再独立 inspect、submit、poll 背面。第二张示例如下。
 
 ```json
@@ -87,6 +87,8 @@
 量化会处理目录中的候选，candidate 用于定位本号返回图。逐张查看 `images.preview` 总图、`images.front`、`images.back` 两张原寸图，结合 report 复核格距、贴合率、身高差、色板、五官、手和鞋底。原始大图好看不能替代原尺寸复核。没有视觉能力时将实际图交给玩家或授权视觉代理；不能只读文件名就宣布通过。确认选款后用 `choose` 传相同 project、role、candidate 和实际观察的 why。随后按 [工艺流程](craft-sop.md) 的 `describe` 和四组动作小样继续。单独技能立绘按 [演出层](extras.md) 处理。
 
 ### 从原始云图重新栅格
+
+新版首次绑定云图省略 fit_grid 即自动对齐。无裁损、缩放偏差不超过 5% 时用同一候选号量化，保留正背源图，无需再让玩家二选一。超出阈值时先按返回的 original_candidate 和实际编号比较，网格告警或画面装不下时保留原稿，检查边缘后再做决定。不要用微调掩盖姿态错误。显式 false 可保留原始比例，下面的显式 true 重试只用于确有必要的回修或旧客户端。
 
 正背原稿衣装、姿势、脸和手脚均正确，但原格宽偏离模板或两面站立高度不一致时，可用 `studio_craft` 的 `bind_design` 再做一个**未占用的新编号**。先保存旧编号的量化报告，检查高度差的成因。弯膝、站姿错误、衣摆触地、脚被裁断、发型或装备不同都需修图或重出，不能靠等比对齐掩盖。
 

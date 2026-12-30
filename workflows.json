@@ -3,7 +3,7 @@
   "templates": [
     {
       "id": "character",
-      "version": 1,
+      "version": 2,
       "group": "人物与装备",
       "label": "角色外观",
       "example": "把女鬼剑换成白发红披风的剑客，穿黑色短靴",
@@ -42,7 +42,7 @@
           "title": "动作录制",
           "stage": "03_body",
           "display": "queue",
-          "hint": "先盘点已有原片。按授权安排本机或云端，保留合格栏。",
+          "hint": "小样通过后重排剩余动作，云端优先三栏，本机单录。",
           "events": [
             "source.reuse"
           ]
@@ -62,7 +62,7 @@
           "title": "握点与遮挡",
           "stage": "04_qc",
           "display": "gear",
-          "hint": "叠原装备核对手脚、披风、前景和动作衔接。",
+          "hint": "叠原装备检查手脚、前景和动作衔接，在这里一次验收终稿。",
           "events": [
             "grip.issue"
           ]
@@ -72,7 +72,7 @@
           "title": "外观包回读",
           "stage": "07_deliver",
           "display": "delivery",
-          "hint": "核对本体、独立前景和完整帧位，列明离线验证范围。"
+          "hint": "自动校验本体和前景，完成后去交付版本预演。"
         }
       ]
     },

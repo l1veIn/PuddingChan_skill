@@ -206,6 +206,28 @@ class LaneTimingTest(unittest.TestCase):
         row["spans"] = [[0,0,9],[2,9,18],[2,18,124]]
         self.assertFalse(lanes.redundant_last(row,entry))
 
+    def test_single_crop_auto_uses_the_full_take_and_never_squashes_it(self):
+        # 768 square → 614×768 cover window. A lone last pose crosses the old
+        # centre crop by one pixel. No per-frame panning, no clipping.
+        boxes = [(130,25,610,714)]*123 + [(366,32,692,735)]
+        layout = lanes.single_crop(768,768,(512,640),boxes)
+        self.assertEqual(layout["fit"],"cover")
+        self.assertGreater(layout["offset"][0],0)
+        x,y,w,h = layout["crop"]
+        self.assertTrue(all(x+2<=l and y+2<=t and r<=x+w-2 and b<=y+h-2
+                            for l,t,r,b in boxes))
+        exact = lanes.single_crop(768,768,(512,640),[(80,20,694,702)])
+        self.assertEqual(exact["crop"],[80,0,614,768])
+        self.assertEqual(exact["offset"],[3,0])
+        over = lanes.single_crop(768,768,(512,640),boxes+[(74,46,680,700)])
+        self.assertEqual(over["fit"],"contain")
+        self.assertIn("超出裁窗",over["fit_warning"])
+        safe = lanes.single_crop(768,768,(512,640),[None,(80,20,620,700)])
+        self.assertEqual(safe["offset"],[0,0])
+        vertical = lanes.single_crop(768,768,(640,512),[(120,12,600,550)])
+        self.assertLess(vertical["offset"][1],0)
+        self.assertEqual(vertical["offset"][0],0)
+
     def test_single_safety(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
@@ -235,6 +257,12 @@ class LaneTimingTest(unittest.TestCase):
                     self.assertFalse(info["appearance"]["blue_ticks"])
 
                 else:
+                    auto = root/"auto"
+                    res = lanes.single(SimpleNamespace(task=task,video=video,out=auto))
+                    self.assertEqual(res["state"]["01"],"review")
+                    self.assertEqual(res["fit"],"cover")
+                    self.assertLess(res["offset"][0],0)
+                    self.assertEqual(lanes.read(auto/"report.json")["lanes"]["01"]["clip"],[])
                     padded = root/"pad"
                     res = lanes.single(SimpleNamespace(task=task, video=video, offset=[0,0], out=padded, fit="contain"))
                     self.assertEqual(res["state"]["01"],"review")

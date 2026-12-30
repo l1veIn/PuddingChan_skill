@@ -555,6 +555,46 @@ def review_boards(out, report, rows, guide_path, comparison=None):
         sheet.save(out / item["board"])
 
 
+def single_crop(width, height, dims, boxes, mode="auto", offset=None):
+    """Pick one stable cover window from the *whole* take, never track each pose."""
+    frame = (width,height)
+    scale = min(src/dst for src,dst in zip(frame,dims))
+    w,h = [round(d*scale) for d in dims]
+    centre = ((width-w)//2,(height-h)//2)
+    visible = [b for b in boxes if b is not None]
+    union = None
+    if visible:
+        l,t,r,b = zip(*visible)
+        union = [min(l),min(t),max(r),max(b)]
+    manual = offset is not None
+    dx,dy = offset or (0,0)
+    reason = None
+    if mode == "auto" and not manual and union:
+        l,t,r,b = union
+        if r-l > w or b-t > h:
+            mode = "contain"
+            reason = f"全片人物跨度 {r-l}×{b-t} 超出裁窗 {w}×{h}，已等比缩小保全。请复核人物比例。"
+        else:
+            def shift(first,last,window,src,center):
+                # Leave a codec guard if possible; avoid shifting a safe centred view.
+                guard = min(2, (window-(last-first))//2, first, src-last)
+                lo = max(0,last-window+guard)
+                hi = min(src-window,first-guard)
+                return 0 if lo <= center <= hi else (lo+hi)//2-center
+            dx = shift(l,r,w,width,centre[0])
+            dy = shift(t,b,h,height,centre[1])
+    if mode == "contain":
+        require(not (dx or dy), "保全模式使用居中留边，不能偏移")
+        scale = max(src/dst for src,dst in zip(frame,dims))
+        w,h = [round(d*scale) for d in dims]
+        x,y = (width-w)//2,(height-h)//2
+    else:
+        x,y = centre[0]+dx,centre[1]+dy
+        require(0 <= x <= width-w and 0 <= y <= height-h, "偏移超过画布")
+        mode = "cover"
+    return dict(fit=mode,crop=[x,y,w,h],offset=[dx,dy],foreground=union,fit_warning=reason)
+
+
 def single(a):
     """Normalize a square return to the native single-task canvas, never stretch."""
     task = a.task.resolve(strict=True)
@@ -579,16 +619,14 @@ def single(a):
         require(160 <= min(width,height) <= max(width,height) <= 2048 and
                 (width == height or (width,height) == dims), "仅支持方形回片或原任务尺寸")
         require(stream.sample_aspect_ratio in (None, 0, 1), "请核查视频像素长宽比")
-    fit = getattr(a,"fit","cover")
-    scale = (max if fit == "contain" else min)(width/dims[0], height/dims[1])
-    w, h = [round(d*scale) for d in dims]
-    x, y = (width-w)//2 + a.offset[0], (height-h)//2 + a.offset[1]
-    if fit == "contain":
-        require(a.offset == [0,0] and x <= 0 and y <= 0, "保全模式使用居中留边，不能偏移")
-    else:
-        require(0 <= x <= width-w and 0 <= y <= height-h, "偏移超过画布")
-    item = dict(name=task.stem, source_size=[width,height], size=list(dims),
-                fit=fit, crop=[x,y,w,h], padding=[max(0,-x),max(0,-y),max(0,x+w-width),max(0,y+h-height)],
+    # A second decode costs less than retaining up to 1.5 GiB of RGB in memory.
+    boxes = [ink_box(frame.to_ndarray(format="rgb24")) for frame in decode(source,(width,height))]
+    mode, offset = getattr(a,"fit","auto"), getattr(a,"offset",None)
+    layout = single_crop(width,height,dims,boxes,mode,offset)
+    fit = layout["fit"]
+    x,y,w,h = layout["crop"]
+    item = dict(name=task.stem, source_size=[width,height], size=list(dims), **layout,
+                padding=[max(0,-x),max(0,-y),max(0,x+w-width),max(0,y+h-height)],
                 missing=[], edge=[], clip=[], ticks=COUNT)
     samples, margins, heights = [], [], []
     with fresh(a.out) as out:
@@ -596,7 +634,7 @@ def single(a):
         with encoder(temp, dims) as push:
             for tick, frame in enumerate(decode(source,(width,height))):
                 rgb = frame.to_ndarray(format="rgb24")
-                box = ink_box(rgb)
+                box = boxes[tick]
                 if box is None:
                     item["missing"].append(tick)
                 else:
@@ -606,7 +644,9 @@ def single(a):
                         item["edge"].append(tick)
                     margin = min(l-x,t-y,x+w-r,y+h-b)
                     margins.append(margin)
-                    if margin < 2:
+                    # Narrow but completely visible foreground still fits cover.
+                    # Genuine source-edge loss remains a separate hard stop.
+                    if margin < (0 if mode=="auto" and offset is None else 2):
                         item["clip"].append(tick)
                 if fit == "contain":
                     cropped = np.full((h,w,3),GRAY,np.uint8)
@@ -645,6 +685,8 @@ def single(a):
         write(out/"report.json",report)
     return {"report":str(a.out/"report.json"),"state":{code:state},
             "inspection":inspection_summary(report["lanes"]),
+            "fit":fit,"offset":item["offset"],"fit_warning":item["fit_warning"],
+            "ignored_tail":item.get("excluded_ticks",[]),
             "min_margin":item["min_margin"],"tint_ticks":len(item["appearance"]["tint_ticks"])}
 
 
@@ -837,8 +879,8 @@ def main():
     sub.add_argument("--compare", type=Path, help="同一控片任务上一次单录复核目录，按停姿抽查差异")
     for flag in ("task","video","out"):
         sub.add_argument("--"+flag, type=Path, required=True)
-    sub.add_argument("--offset", type=int, nargs=2, default=[0,0])
-    sub.add_argument("--fit", choices=("cover","contain"),default="cover")
+    sub.add_argument("--offset", type=int, nargs=2, help="手动锁定裁窗相对中心偏移，默认全片自动取景")
+    sub.add_argument("--fit", choices=("auto","cover","contain"),default="auto")
     sub.add_argument("--review-tail", action="store_true",help="核验冗余末帧，保留取样保护记录")
     sub.set_defaults(run=single)
     sub = commands.add_parser("recover")

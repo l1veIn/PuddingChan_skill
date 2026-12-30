@@ -52,6 +52,10 @@
 
 同一角色有两份演出 NPK 和一份 Buff 时，05 的同一轮证据至少包含这三个成品及各自报告。准备合包前，分别比对最新已批准检查点中 .npk、.bk2 的项目相对路径集合和本轮清单。05 对应 effects 加 buffs，06 对应 voice。只有报告不能代替文件。遇到差异先找漏选、陈旧版本和大小写，再决定改清单还是重新复核附件。无需重录已经通过的片段。
 
+独立角色的终稿只签收一次 04_qc。签收后回读状态，核对全套目标和当前复核证据，已合成的 03_body 随之完成。用 studio_craft pack 取得本项目当前 body_img 和 front_img，调用 studio_build_npk。检查母包回读、bundle 和 validation.json，打开交付版本验证预演入口。合格独立角色自动完成 07_deliver，禁止再发通过请求。重复构建同内容沿用签收。改图后回到对应质检，不可借用旧签收或虚报完成。
+
+旧工程只有母包时先调用 studio_character_delivery，传 project 和 action=inspect。仅 can_bundle 为真时用 action=bundle 恢复离线预演，核对验证报告。无法验证来源时按 reason 补齐当前证据，不触碰游戏目录。
+
 合并角色本体与其他组件时，先由 `studio_build_npk` 回读当前项目的 FRONT 母包。确认 studio_stages_complete 为真，requires_bundle 为真时只是本体就绪。用 `studio_bundle` 合包后 07 仍待最后复核。核对本次验证清单、图像、声音和视频完整性后，在 07_deliver 的检查点选择本轮 validation.json 和全部交付文件。把附件和对应验收记录放在项目内，使用下列字段，路径均为项目内相对路径。助手从实际文件计算小写 SHA-256，切勿填示例值。
 
 | 字段 | 填法 |
