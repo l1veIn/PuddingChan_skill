@@ -1,0 +1,226 @@
+"""Pudding Cloud studio_video coordinator. Upload requires --run and both approvals."""
+import argparse
+import hashlib
+import importlib.util
+import json
+import os
+from pathlib import Path
+import re
+import sys
+import time
+
+
+def sibling(name):
+    spec = importlib.util.spec_from_file_location("pudding_" + name, Path(__file__).with_name(name + ".py"))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+mcp = sibling("queue")
+SKIP = {"accepted", "awaiting_review", "skipped", "assigned_local", "repair_review"}
+IN_FLIGHT = {"queued", "submitting", "running"}
+
+
+def require(check, message):
+    if not check:
+        raise ValueError(message)
+
+
+def digest(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def request(row):
+    """Bind singles to the original workshop, trios to a reviewed pack."""
+    project, segment = row["project"], row["segment"]
+    require(isinstance(project, str) and mcp.safe_name(project), "项目请用工坊短 ID")
+    require(re.fullmatch(r"body:[0-9]{2}(?:\+[0-9]{2}\+[0-9]{2})?", segment), "用 body:01 或 body:01+02+03 标明原段")
+    if "+" not in segment:
+        require("pack" not in row and isinstance(row["role"], str) and mcp.safe_name(row["role"]), "单录请用原角色")
+        return dict(project=project, segment=segment, role=row["role"], prompt=row.get("prompt", ""),
+                    stage="02_pilot" if row.get("scope") == "pilot" else "03_body")
+    lanes = sibling("lanes")
+    folder = Path(row["pack"]).resolve(strict=True)
+    receipt, spec, tasks, _ = lanes.load_pack(folder)
+    require(receipt["schema"] == 2 and not receipt["offline_check"] and spec.get("provider") == "cloud"
+            and lanes.digest(folder / "manifest.json") == row.get("pack_sha256"), "请用通过检查的本期云端拼录包和清单摘要")
+    require(segment == "body:" + "+".join(s["segment"] for s in spec["lanes"]), "原段号或栏序与拼录包不符")
+
+    def media(name):
+        path = lanes.local(tasks, name).resolve(strict=True)
+        require(path.is_relative_to(folder) and lanes.digest(path) == receipt["tasks"][name], "资料与打包清单不一致")
+        return path
+
+    cloud = media(spec["cloud_motion"])
+    require(lanes.digest(cloud) == spec["cloud_timing"]["sha256"], "三栏参考片与清单不一致")
+    images = [str(media(spec[k])) for k in (["A", "back"] if spec["pic2"] else ["A"])]
+    return dict(project=project, segment=segment, ratio="16:9", duration=5, images=images, videos=[str(cloud)],
+                prompt=media(spec["name"] + ".txt").read_text("utf-8-sig"))
+
+
+def inspect(client, opts, ref=None):
+    action = "body_inspect" if "role" in opts else "inspect"
+    info = client.call("studio_video", action=action, **opts)
+    refs = info.get("references") or []
+    require(info.get("ready", True) and len(refs) == 1 and refs[0].get("frames") == 120
+            and refs[0].get("seconds") == 5 and len(refs[0].get("sha256", "")) == 64,
+            "检查提示词与 5 秒、120 帧参考片，未核验前不可提交")
+    if "videos" in opts:
+        require(refs[0]["sha256"] == digest(opts["videos"][0]), "实际发送的参考片与清单不一致")
+    if ref:
+        require(info["input_sha256"] == ref["input_sha256"], "请先核验素材摘要")
+        require(type(info.get("credits")) is int and 0 < info["credits"] <= ref["max_credits"],
+                "未取得当前价格或价格超过本单上限，请重新核价")
+    return info
+
+
+def prior_claims(client, project):
+    claimed = set()
+    offset = 0
+    while True:
+        page = client.call("studio_video", action="list", project=project, limit=100, offset=offset)
+        for item in page["items"]:
+            if item["segment"].startswith("body:") and item["status"] not in ("failed", "cancelled", "canceled"):
+                claimed.update(item["segment"][5:].split("+"))
+        if not page["scope"]["has_more"]:
+            return claimed
+        require(page["scope"]["next_offset"] > offset, "无法确认旧订单分页")
+        offset = page["scope"]["next_offset"]
+
+
+def read_log(path):
+    ledger = {}
+    if path.exists():
+        for line in path.read_text("utf-8").splitlines():
+            entry = json.loads(line)
+            require(entry.get("channel") == "cloud", "旧账本仅作历史记录，先核对原单与回片，勿用旧计划生成")
+            if "idempotency_key" in entry:
+                ledger[entry["idempotency_key"]] = entry
+    return ledger
+
+
+def run(args, client):
+    rows = json.loads(args.plan.read_text("utf-8-sig"))
+    require(isinstance(rows, list) and rows, "计划需要非空任务数组")
+    log = args.plan.with_suffix(".cloud.jsonl")
+    pause = args.plan.with_suffix(".pause")
+    ledger = read_log(log)
+    active, ready, keys, claims = [], [], set(), set()
+    if args.run:
+        require(args.upload_consent and args.spend_consent and args.limit and args.limit > 0,
+                "请提供本批上传与消费许可，以及整个计划的正数点数上限")
+        require(1 <= args.window <= len(rows), "窗口不得超过任务总数")
+        require(not any(row.get("scope") == "pilot" for row in rows) or
+                (len(rows) == 1 and args.window == 1), "首条试录单独提交，核准后再展开")
+    total = 0
+    for row in rows:
+        project, segment = row["project"], row["segment"]
+        key = row.get("idempotency_key", "")
+        prev = ledger.get(key)
+        if args.refresh and not prev:
+            continue
+        if row.get("state") in SKIP and not prev:
+            continue
+        for part in segment.removeprefix("body:").split("+"):
+            require((project, part) not in claims, "原段重复认领")
+            claims.add((project, part))
+        if not (args.run or args.refresh):
+            info = inspect(client, request(row))
+            mcp.event(log, state="inspect", channel="cloud", project=project, segment=segment,
+                      **{k: info.get(k) for k in ("input_sha256", "references", "credits", "video_price")})
+            continue
+        require(re.fullmatch(r"[A-Za-z0-9._:-]{8,128}", key) and key not in keys, "每条需固定且唯一的请求编号")
+        keys.add(key)
+        uid, cap = row.get("expected_user_id"), row.get("max_credits")
+        require(type(uid) is int and uid > 0 and type(cap) is int and 0 < cap <= 4294967295, "需核实账号与每条布丁点上限")
+        total += cap
+        ref = dict(channel="cloud", idempotency_key=key, expected_user_id=uid, max_credits=cap,
+                   project=project, segment=segment, input_sha256=row.get("input_sha256"))
+        if prev:
+            require(all(prev[k] == v for k, v in ref.items()), "订单与原计划不符，请先核对账本")
+            require(prev.get("id"), "接单结果待确认。先查原单，仅可沿用原编号和原参数恢复")
+            if prev["state"] == "awaiting_review":
+                require(digest(prev["file"]) == prev["sha256"], "已下载原片有变化，请按原单核实")
+            else:
+                active.append(dict(ref, id=prev["id"]))
+            continue
+        opts = request(row)
+        inspect(client, opts, ref)
+        require(len(row.get("review", "").strip()) >= 8, "填写 review，说明动作和云录依据")
+        ready.append((ref, row, opts))
+    if args.run:
+        require(total <= args.limit and set(ledger) <= keys, "整批最高价超过授权或原计划订单被移除，请核对账本")
+        for project in {ref["project"] for ref, _, _ in ready}:
+            if rows[0].get("scope") != "pilot":
+                status = client.call("studio_get_status", project=project)
+                require(any(x["id"] == "02_pilot" and x["status"] == "done" for x in status["stages"]), "原项目试录尚未通过")
+            old = prior_claims(client, project)
+            for ref, _, _ in ready:
+                if ref["project"] == project:
+                    require(old.isdisjoint(ref["segment"][5:].split("+")), "同段已有云单，请先核对原片、待审和在途")
+    deadline = time.monotonic() + args.timeout
+    while active or ready:
+        while ready and len(active) < args.window:
+            if pause.exists():
+                ready.clear()
+                break
+            ref, row, opts = ready.pop(0)
+            inspect(client, opts, ref)
+            paid = {k: v for k, v in ref.items() if k != "channel"}
+            paid.update(opts, upload_approved=True, spend_approved=True)
+            if "role" in opts:
+                paid["why"] = row["review"]
+            mcp.event(log, **ref, state="dispatching")
+            ack = client.call("studio_video", action="body_submit" if "role" in opts else "submit", **paid)
+            require(ack.get("id") and ack.get("project") == ref["project"] and ack.get("segment") == ref["segment"],
+                    "接单状态未知，请先核对原单")
+            ref["id"] = ack["id"]
+            active.append(ref)
+            mcp.event(log, **ref, state="inflight", concurrent=len(active), credits=ack.get("credits"))
+            require(not ack.get("local_warning") and ack["status"] in IN_FLIGHT | {"succeeded"},
+                    "订单或本机回执待核实，停止新增")
+        for ref in list(active):
+            state = client.call("studio_video", action="refresh", id=ref["id"])
+            result = state.get("status")
+            require(all(state.get(k) == ref[k] for k in ("id", "project", "segment")) and
+                    result in IN_FLIGHT | {"succeeded"}, "任务异常或状态不明，停止新增并核对原单")
+            if result == "succeeded":
+                video = client.call("studio_video", action="download", project=ref["project"], id=ref["id"])
+                require(video["id"] == ref["id"] and digest(video["path"]) == video["sha256"], "下载与订单不符，请核对原片")
+                active.remove(ref)
+                mcp.event(log, **ref, state="awaiting_review", sha256=video["sha256"], file=video["path"],
+                          credits=state.get("credits"))
+            else:
+                mcp.event(log, **ref, state=result)
+        if active:
+            require(time.monotonic() <= deadline, "仍有在途任务，按原编号恢复")
+            if not ready or len(active) >= args.window:
+                time.sleep(12)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("plan", type=Path)
+    parser.add_argument("--exe", default=os.getenv("PUDDING_BIN", "pudding.exe"))
+    mode = parser.add_mutually_exclusive_group()
+    for name in ("run", "refresh"):
+        mode.add_argument("--" + name, action="store_true")
+    parser.add_argument("--upload-consent", action="store_true")
+    parser.add_argument("--spend-consent", action="store_true")
+    parser.add_argument("--window", type=int, default=1)
+    parser.add_argument("--limit", type=int)
+    parser.add_argument("--timeout", type=int, default=7200)
+    args = parser.parse_args()
+    client = mcp.Client(args.exe)
+    try:
+        require("studio_video" in client.names, "请更新同版布丁酱")
+        run(args, client)
+    finally:
+        client.close()
+
+
+if __name__ == "__main__":
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
+    main()

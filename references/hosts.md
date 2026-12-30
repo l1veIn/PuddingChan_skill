@@ -1,0 +1,110 @@
+# 宿主接入与故障恢复
+
+## 短会话操作
+
+用 `pudding mcp --lite design` 开始新角色。其余可选 `body`、`voice`、`effects`、`delivery`、`all`，仅向助手展示该阶段需要的工具并默认回短结果。普通 `pudding mcp` 保持兼容。可显式传 `brief:false` 获取单次全量回执，或用同版 CLI 的 `pudding call` 传 `brief:true`。该参数只改变回执展示，不修改原始证据。宿主额外挂载的无关 MCP 要在本次配置中单独排除。不要删改全局配置。
+
+非角色项目先按[作品类别](independent.md)选工具。短会话可以用 `--lite all` 保留完整工具集。按阶段精简时，`design` 可查项目和建项，`effects` 查 IMG、UI、伤害数字、文字字体与演出，`voice` 管人声与纯音效，`delivery` 查交付及登记。纯音效需要核技能触发时再调完整 MCP 或 `effects` 查回放。武器按款式搜索用完整 MCP 或同版 CLI。下列第 2–4 项仅适用于角色本体。
+
+1. 用短项目 ID 与角色代号，不把磁盘路径作为云单项目名。用 compact 查询，查看 path，打开图时只拼项目内路径。读取附件用 read_image，读文字限对应小节，不全盘搜索。已确认项目无需重复扫项目库。需要查重可传 `studio_list_projects {"project":"短ID","brief":true}`，职业用 `dnf_list_jobs {"job":"女格斗家","brief":true}`。未给 ID 的缩略列表可能不全。
+2. 正背均需通过栅格、目检和代选。授权选好后 `studio_craft choose`、`describe`。先完成四组小样，查实际段号再发。送审未通过时保留已合格段，禁止继续铺全套。只交接本项目、角色、已选定妆、种子、未决格、证据路径、账单与剩余额度。
+3. 本地首录可调用 `studio_body_queue {"action":"inspect","project":"hero_v01","role":"Hero01","segments":["01","02"],"seed":130}`。检查控制图、动作首尾及远近侧，单一角色同一造型，首批只选小样段。核对无误用相同参数改 `"action":"run"`，补上 `batch_sha256` 和实际核对的 `why`。一次 1–4 个段，5090 串行，默认最多等 180 秒后交还进度。按宿主超时设置更短的 wait_seconds。pending 以完全相同参数续接，不必再发 submit，已完成原片不会重新扣费。前台执行，退出后已交本地的单段可继续，未投递部分不会定时唤醒。
+4. 完成后逐段读审图和时序对照，按 [复核](art-review.md) 独立判断。用 `studio_craft select` 传两位 segment、seed 和具体目检 why。只保留部分合格格可加 frames。不要用旧结论代替本版。需要复取传 land_receipt，首录批次禁止用于重拍。已选用后用 `studio_review_batch {"project":"hero_v01","role":"Hero01"}` 串行合成、审图、握点、前景检查。stopped 先看 failed_step，保留之前回执。复核 review_frames 实图并看总图、脸和装备。未签收不得说完工。
+5. 不同云单、项目与本机工单不能复用 cursor。第一次给 `compact:true` 和准确任务 ID 即可，随后传回相同 ID、游标和等待秒数。若路径、复核清单或订单号未返回，针对该项补查一次，勿遍历整个硬盘。超长项目换短会话，只传下一步必需事实。
+
+### DSH 限额与启动开销
+
+- 新安装的 DSH 接入使用 `mcp --lite all`。已有配置不动。已知阶段时由宿主仅在这一轮 headless 调用追加临时 `--patch`，一次加载一组工具。先确认插件 ID 与已注册命令，不改变沙箱、审批和权限设置。下面仅适用于已经装有 mcp-pudding 的配置。没有 Godot 插件时省略最后两行。
+
+```yaml
+- id: mcp-pudding
+  config:
+    args: [mcp, --lite, body, --credit-cap, "0"]
+    toolCallTimeoutMs: 300000
+- id: mcp-godot-ai
+  disabled: true
+```
+
+- `--credit-cap N` 放在命令末尾，N 为当前 MCP 进程允许预留的最高布丁点数。纯本地和复查用 0。每笔按 max_credits 预留，完全相同的输入与请求号重试不重复预留，结果不明时保留额度。进程关闭后不继承预留，因此重启或并行时必须先核实工坊、订单与钱包，按总预算分配各进程余量，不能各自领整批额度。参数本身不替代授权或服务端扣费。
+- 本机旧片、云端新片须核对来源再互用。只在项目回执、云片字节、角色、段号、输入摘要均对应且没有旧本地条件冲突时，允许用新种子按原输入单段转本地返修。先用 studio_media inspect 查看 blocked_reason，不能删标记、缓存或把云片冒充本机录像。返修使用单段流程，批录用于首录。
+- 新会话只带必需事实。首次看工具清单的成本与实际工作分开统计。汇总 totalTokens 时不要重复加 cacheReadTokens，不要用字符数直接代替计费 token。进度更新优先用工具自动记录。需要主动复核时写一个带证据的短回执即可。
+
+## 短上下文助手先记住三件事
+
+- 通用作品不传角色信息，以 `job="global"` 单独建项。职业相关作品将职业传给 job。英雄名、技能名绝不能填到 job。先以完整性别和基础职业查到 job_id，后续原样沿用 job_id，不要自行简称。项目创建或恢复后，以该项目返回的 job_id 为准。
+- 回放搜索词给 keyword，普通版筛选用 variant=base。查询详情时，skill 原样取上一条返回的 rel_path（含目录与 .rep 后缀）。动作段用 segment，原样取本轮 R 开头的 id 或真实标注号。仅在导出时传 project。
+- DSH 若不能直接拉起本地工具，可在已获助手使用授权时只让模型填写结构化工具名和 JSON 参数。由桌面宿主核对允许的工具、项目、动作、预算和素材路径，再代为调用 MCP。结果只回送必要字段，逐项看执行回执。模型报权限不足时不改操作系统权限。中文关键字与路径使用 UTF-8。模型填错字段时回送工具错误、上一步的确切标识及最小参数规范。不能跳过真正的视觉复核。
+
+### DSH 在 Windows 上没有命令行权限
+
+如果 pwsh 报 SetNamedSecurityInfoW 或需要额外批准，停止重复探测和请求提权。优先用已接入的 MCP。用 pudding_doctor 读取环境状态，用 studio_list_projects 和 studio_get_status 取项目，按品类查本机资料，角色演出用 studio_layers，界面和数字用 studio_interface，音效用 studio_sfx，文字字体用 dnf_font_inspect。让工具使用已配置的游戏路径，避免让模型展开环境变量。只有宿主已经提供可信 Python 且未指定独立工具包时，工坊才可自动准备内置运行时。这个过程不下载 Python 或依赖。环境缺失时如实说明。
+单帧觉醒立绘从取证到排版、封包见 [演出层](extras.md)。先查画布，再下单。每次请求只填该 action 接受的字段。云图结果见 [定妆与复核](art-review.md)。禁止把带签名的成图链接、密钥或令牌放入交接文档。
+
+### 在 DSH 里跟进任务
+
+建项或查状态后可读取 reference_image，它只提供项目内 context 的相对文件名。若是空值，请核对当前工程的素材登记。不要猜文件摘要，更不要搜索其他项目找替代原画。
+
+开始接手或查阅审核依据时读一次 `studio_get_status` 完整状态，默认带最近 8 条本地任务。等待时先检查 tools/list 是否有 `compact`。有就用同一个工具轻量跟进，避免反复读取全部阶段、任务和产物。
+
+1. 监看项目用 `{"project":"项目编号","compact":true}`。只跟一条任务时再加一个下表的编号字段。第一次立即返回当前状态和 `cursor`。
+2. 仍在等待时，沿用原参数，带回刚收到的完整 `cursor` 和 `"wait_seconds":35`。单次最多 40 秒。若宿主超时更短，请缩短这个值。等待不上传、不提交新单、不取成片。MCP 走串行请求，有别的动作要处理时先做别的，不在一个连接上同时等多单。
+3. `changed=false` 表示状态未变，`timed_out=true` 仅表示本次等待结束。任务仍 `pending=true` 时可继续等原单。不要因此换编号或重录。状态为 `unknown`、`blocked` 或 `needs_input=true` 时先核对原单，勿把 `pending=false` 当成功。再次查询必须用最新游标，切换项目或任务需重新获取。丢失游标只需重新查一次轻量状态。
+
+| 等待对象 | 唯一选择字段 | 回执与后续操作 |
+|---|---|---|
+| 本地视频 | `media_job_id` 传 `studio_media` 的 `id` | 看 `media_job.status`。进度百分比小幅变化不会唤醒助手。成功后用原编号取完整回执，核对文件与首尾帧再落格。 |
+| 云端视频 | `cloud_video_id` 传 `studio_video` 的 `id` | 看 `cloud_video.status`，成功后按原编号执行 `studio_video` 的 `download`。 |
+| 云端生图 | `cloud_image_id` 传 `studio_generate_image` 的 `job_id` | 看 `cloud_image.status`，成功后按原项目和编号执行 `studio_generate_image` 的 `poll` 落盘并同步大屏。 |
+
+示例中的项目、编号和游标须换成实际回执。
+
+```json
+{"project":"项目编号","compact":true,"cloud_video_id":"视频任务编号","cursor":"上次返回的游标","wait_seconds":35}
+```
+
+不传任务编号时，轻量查询仅监看本地工坊状态，`pending` 表示有本机任务排队或运行。事件最多带最近 4 条新增摘要，省略正文、路径和原始响应。项目轻量查询不会主动查云单。查指定云单时使用布丁酱当前登录账号，只能查同项目提交的原单。
+
+旧版工具没有 `compact` 时，本地回片仍可用 `{"project":"项目编号","media_job_id":"提交回执的任务编号","wait_seconds":35}`。云单按对应工具的 `refresh` 或 `poll` 取状态。
+
+### 记录进展与签收
+
+`studio_emit_event` 的 `status` 和 `percent` 描述整个阶段。一张立绘、一条回片或一栏动作完成时，把这件事写进 `summary`，阶段仍填 `running`，百分比在 0 到 99 之间。尚无可靠进度就省略百分比。按实际项目替换下面的编号、进度与路径。
+
+```json
+{"project":"项目编号","stage":"05_skills_fx","kind":"qc","status":"running","percent":60,"summary":"一觉立绘已排版，待复核其余演出","why":"已比对原版画布，尚未封包与回读","artifacts":["stages/05_skills_fx/layout_01/comparison.png"]}
+```
+
+仅当整个阶段完成时才可用 `status=done`，此时省略百分比或填 100。省略状态只写 `kind=done` 也会请求完工。收到进度矛盾提示后按实情改为 `running` 并重发，不能把进度改成 100 来消除报错。
+
+整身角色项目的 05 演出需先完成编码、回读和复核，再用 `studio_attach` 回接。它会显示 `waiting_review`。用 `studio_checkpoint` 送审本版真实证据，签收后工坊自动标记 05 完成，无需另报 `done`。新版本不能沿用旧签收。07 最终合包、回读与验收另按 [交付](delivery.md) 执行。
+
+## 三种入口
+
+1. 同版布丁酱桌面端的创作工坊可安装内置的 Skill 与本地 CLI。涉及修改宿主配置先确认用户希望安装。仅需导出供审阅时可运行 `pudding skill export --dir <尚未存在的绝对目录>`，逐项回读且不改宿主。已有部署先检查 `pudding --version --json` 和 `pudding skill status`。不要用项目目录中的任意同名程序代替受信任的 EXE。
+2. Codex、DSH、Claude Code 可使用 stdio 服务，命令是经核实的 pudding.exe 完整路径，参数只有 mcp。初始化、列工具和调用均用标准 MCP。先检查实际发现的工具，再做小样。宿主安装后如需重开会话，用 CLI 继续当前工作。不要为测试覆盖正在用的配置。
+3. 没有 MCP 的宿主使用同一 EXE 的 call 命令。由助手在 PowerShell 执行，避免让玩家运行脚本。
+
+```powershell
+$OutputEncoding = [Console]::OutputEncoding = [Text.UTF8Encoding]::new()
+$exe = $env:PUDDING_BIN
+if (-not $exe) { $exe = (Get-Command pudding.exe -CommandType Application).Source }
+function Invoke-PuddingTool([string]$Tool, [hashtable]$Data) {
+    $result = $Data | ConvertTo-Json -Compress -Depth 24 | & $exe call $Tool
+    if ($LASTEXITCODE -ne 0) { throw "工具执行失败 $Tool" }
+    ($result -join [Environment]::NewLine) | ConvertFrom-Json
+}
+Invoke-PuddingTool pudding_doctor @{}
+Invoke-PuddingTool studio_list_projects @{}
+Invoke-PuddingTool studio_media @{action="probe"}
+```
+
+DSH、DeepSeek 等上下文较短的助手每次只处理一件事。先列项目，取当前一个项目的状态，再按类型只处理一个 IMG、一组声音或一个动作。对长结果按 offset、limit 翻页或用 Select-Object 提取字段；保留原始文件。JSON 解析错误先检查退出码和编码。不要让模型复述长路径清单。文本模型没有视觉时交接图像复核，不能凭自动得分代签。
+
+## 生成运行时
+
+- 独立 EXE 能执行原版检索、回放、工程管理、语音对账和 IMG 封包。工艺中的像素处理、视频解码和生成需要相应运行时。未指定环境时先探测本机可用解释器与 ComfyUI。已有可用运行时直接沿用，避免覆盖。没有显卡可在 CPU 做取证、控制片、配音、封包与审核，动态生成可选获授权的云端或导入已有片。
+- 初次使用，助手按实际结果调用 `pudding runtime init --python <解释器绝对路径> --game <已确认的ImagePacks2>`。它将内置生产工具展开到用户数据目录，返回版本路径，保留已有目录，不装模型。studio_craft 的 check 返回 cpu_missing、h3_ready 和报告。本地 H3 不可用时仍可走 CPU 路径。
+- CPU 依赖按 check 返回的模块名补齐。PIL 对应 Pillow，cv2 由 opencv-python-headless 或 opencv-python 提供，二者只选一个。已有可用的 cv2 就沿用，新建无窗口的 CPU 环境优先选择 opencv-python-headless。sklearn 对应 scikit-learn，其他常见模块为 numpy、scipy、av、psutil。优先使用已有可用的 64 位解释器。缺库时由助手在独立虚拟环境补齐并复跑 check，只在其中安装缺少的项。无法加载二进制模块时再实际 import 检查，不用只找得到包名作为成功证据。独立的帧表与图像演出编码主要使用 NumPy 和 Pillow。Buff 另需 av 和已获许可的本机 RAD 编码器，重建录像控制片和处理旧片需要 ffmpeg、ffprobe。云端提交视频前也要能调用 ffprobe 校验真实时长。
+- 已有可信工艺目录时在工坊的生成设置里选择含 新工艺.py 和 配置.json 的目录，以及 Python 可执行文件。核对配置中的游戏目录、工作区、ComfyUI、模型、端口与共享锁。本地录制还要检查 ComfyUI 的解释器和节点。不能从他人目录复制密钥或虚拟环境。用 `pudding runtime plan` 只演练本地模型部署。展示许可、磁盘量和下载计划，用户同意后才可由助手运行 `pudding runtime install --agree-model-license`。取证和 CPU 工序无需下载模型。
+- PUDDING_BIN 指向同版 CLI。PUDDING_DATA_DIR、PUDDING_STUDIO_ROOT、PUDDING_GAME_DIR、PUDDING_KIT_DIR、PUDDING_PYTHON 可在单次隔离进程指定本地数据、项目、客户端、既有运行时和 CPU 解释器，优先于默认值。测试与实际用户目录分离，不把这些值写回开源仓库。
+- 助手只使用经过验证的发行二进制。Node 启动器在明确的 PUDDING_BIN、已安装的用户目录和真实 EXE 路径中查找。bootstrap 默认只验证本地文件。远端获取仅接受已确认 Release 的 HTTPS 地址和独立可信 SHA-256，校验通过才装。没有可核验发行件时停在本地，不猜下载地址。

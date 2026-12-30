@@ -1,0 +1,587 @@
+{
+  "schema": 1,
+  "templates": [
+    {
+      "id": "character",
+      "version": 1,
+      "group": "人物与装备",
+      "label": "角色外观",
+      "example": "把女鬼剑换成白发红披风的剑客，穿黑色短靴",
+      "asset": "说说职业和想要的造型，有全身图就附上。",
+      "pilot": "先看正面造型，选定后补背面，再看带原装备的休闲待机、战斗待机、走路和奔跑对照。",
+      "steps": [
+        {
+          "id": "source",
+          "title": "职业与原版",
+          "stage": "01_survey",
+          "display": "gallery",
+          "hint": "确认共用外观、实际动作、装备与职业预算。"
+        },
+        {
+          "id": "design",
+          "title": "正背定妆",
+          "stage": "02_pilot",
+          "display": "gallery",
+          "hint": "先挑正面，再补同款背面。定稿前检查原尺寸轮廓。",
+          "events": [
+            "design.choice"
+          ]
+        },
+        {
+          "id": "pilot",
+          "title": "带装小样",
+          "stage": "02_pilot",
+          "display": "gear",
+          "hint": "对照两种待机、走路和奔跑，另查最难的大动作。确认后再扩展。",
+          "events": [
+            "pilot.observation"
+          ]
+        },
+        {
+          "id": "record",
+          "title": "动作录制",
+          "stage": "03_body",
+          "display": "queue",
+          "hint": "先盘点已有原片。按授权安排本机或云端，保留合格栏。",
+          "events": [
+            "source.reuse"
+          ]
+        },
+        {
+          "id": "frames",
+          "title": "挑帧与匹配",
+          "stage": "03_body",
+          "display": "frames",
+          "hint": "按动作对齐原版时序，记录首尾、连续性和缺段。",
+          "events": [
+            "frames.repick"
+          ]
+        },
+        {
+          "id": "gear",
+          "title": "握点与遮挡",
+          "stage": "04_qc",
+          "display": "gear",
+          "hint": "叠原装备核对手脚、披风、前景和动作衔接。",
+          "events": [
+            "grip.issue"
+          ]
+        },
+        {
+          "id": "deliver",
+          "title": "外观包回读",
+          "stage": "07_deliver",
+          "display": "delivery",
+          "hint": "核对本体、独立前景和完整帧位，列明离线验证范围。"
+        }
+      ]
+    },
+    {
+      "id": "weapon",
+      "version": 1,
+      "group": "人物与装备",
+      "label": "武器",
+      "example": "把男鬼剑的这把巨剑换成青色火焰剑",
+      "asset": "写明职业和原武器名，附上新武器图或描述外形。",
+      "pilot": "先看待机和攻击时的原版对照，检查握点和手掌前后的遮挡。",
+      "steps": [
+        {
+          "id": "source",
+          "title": "原武器与款式",
+          "stage": "01_survey",
+          "display": "gallery",
+          "hint": "锁定职业、真实款式、手持位置和前后图层。"
+        },
+        {
+          "id": "design",
+          "title": "武器分层",
+          "stage": "05_skills_fx",
+          "display": "gallery",
+          "hint": "按原图层和坐标准备武器，保留空帧和残影。"
+        },
+        {
+          "id": "compare",
+          "title": "待机与攻击",
+          "stage": "05_skills_fx",
+          "display": "compare",
+          "hint": "先看相同动作下的武器样式、朝向和比例。"
+        },
+        {
+          "id": "grip",
+          "title": "握点与遮挡",
+          "stage": "04_qc",
+          "display": "gear",
+          "hint": "叠原角色检查手掌、前后层、倒地与突进姿势。",
+          "events": [
+            "grip.issue"
+          ]
+        },
+        {
+          "id": "deliver",
+          "title": "武器包回读",
+          "stage": "07_deliver",
+          "display": "delivery",
+          "hint": "逐层核对覆盖范围，确认独立武器包不含角色。"
+        }
+      ]
+    },
+    {
+      "id": "piece",
+      "version": 1,
+      "group": "人物与装备",
+      "label": "时装散件",
+      "example": "只把女法师这件上衣换成蓝色短外套",
+      "asset": "写明职业和要换的一个部位，附上原款截图和新款参考。",
+      "pilot": "先看单件换装前后对照，检查走动时和其他衣物的遮挡。",
+      "steps": [
+        {
+          "id": "source",
+          "title": "原款与部位",
+          "stage": "01_survey",
+          "display": "gallery",
+          "hint": "核对职业、单件部位、原款颜色及资源范围。"
+        },
+        {
+          "id": "layers",
+          "title": "绘制单件",
+          "stage": "05_skills_fx",
+          "display": "gallery",
+          "hint": "沿用原画布与前后层，保留空帧和透明区域。"
+        },
+        {
+          "id": "outfit",
+          "title": "穿戴对照",
+          "stage": "05_skills_fx",
+          "display": "compare",
+          "hint": "叠其他时装，检查动作遮挡、肤色与染色分支。",
+          "events": [
+            "layer.overlap"
+          ]
+        },
+        {
+          "id": "deliver",
+          "title": "散件包回读",
+          "stage": "07_deliver",
+          "display": "delivery",
+          "hint": "核对本次部位与款式，确认没有混入其他装备。"
+        }
+      ]
+    },
+    {
+      "id": "aura",
+      "version": 1,
+      "group": "人物与装备",
+      "label": "光环",
+      "example": "把脚下的光环改成一圈缓缓转动的星星",
+      "asset": "附上原光环截图，说说想让它在哪里、怎么动、发什么颜色的光。",
+      "pilot": "先看光环循环一圈，检查人物前后的层次和走动时的脚下位置。",
+      "steps": [
+        {
+          "id": "source",
+          "title": "原光环与位置",
+          "stage": "01_survey",
+          "display": "gallery",
+          "hint": "锁定款式、图层、脚底位置及循环时长。"
+        },
+        {
+          "id": "layers",
+          "title": "光环前后层",
+          "stage": "05_skills_fx",
+          "display": "gallery",
+          "hint": "准备透明图层，保留原有绘制顺序。"
+        },
+        {
+          "id": "loop",
+          "title": "循环与跟随",
+          "stage": "05_skills_fx",
+          "display": "frames",
+          "hint": "对照循环接缝、行走时的落点和人物遮挡。",
+          "events": [
+            "loop.seam"
+          ]
+        },
+        {
+          "id": "deliver",
+          "title": "光环包回读",
+          "stage": "07_deliver",
+          "display": "delivery",
+          "hint": "检查图层、帧序、透明边和独立装卸范围。"
+        }
+      ]
+    },
+    {
+      "id": "awakening",
+      "version": 1,
+      "group": "演出与声音",
+      "label": "觉醒演出",
+      "example": "把驭剑士三觉的特写换成雪夜拔剑",
+      "asset": "写明转职和第几觉，指明要换的插图、特写或变身造型。",
+      "pilot": "先看这个转职觉醒时的一处原版与新版对照，检查构图和遮挡。",
+      "steps": [
+        {
+          "id": "source",
+          "title": "觉醒与图层",
+          "stage": "01_survey",
+          "display": "gallery",
+          "hint": "按转职和第几觉定位插图、特写或变身。"
+        },
+        {
+          "id": "composition",
+          "title": "演出构图",
+          "stage": "05_skills_fx",
+          "display": "gallery",
+          "hint": "只制作委托的演出层，检查裁切和主体位置。"
+        },
+        {
+          "id": "timing",
+          "title": "同刻对照",
+          "stage": "05_skills_fx",
+          "display": "compare",
+          "hint": "对照原版的相同时刻，复核衔接与遮挡。",
+          "events": [
+            "timing.offset"
+          ]
+        },
+        {
+          "id": "deliver",
+          "title": "觉醒包回读",
+          "stage": "07_deliver",
+          "display": "delivery",
+          "hint": "核对本转职目标，排除独立 Buff 和无关技能资源。"
+        }
+      ]
+    },
+    {
+      "id": "buff",
+      "version": 1,
+      "group": "演出与声音",
+      "label": "Buff 动画",
+      "example": "给流浪武士施放五气朝元时加一段花瓣飘落的动画",
+      "asset": "写明转职和加 Buff 的技能名，附上参考图或已有动画。",
+      "pilot": "先核对这个转职的原动画，再看一段无声小样的入场、透明边和退场。",
+      "steps": [
+        {
+          "id": "source",
+          "title": "定位原版",
+          "stage": "01_survey",
+          "display": "checklist",
+          "hint": "按职业、转职和技能确认原始 BK2，区分主 Buff 与怒气。"
+        },
+        {
+          "id": "footage",
+          "title": "准备无声动画",
+          "stage": "05_skills_fx",
+          "display": "video",
+          "hint": "有原片就先检查复用。只有参考图时先确认动效制作方式。",
+          "events": [
+            "source.reuse"
+          ]
+        },
+        {
+          "id": "compare",
+          "title": "入场与退场对照",
+          "stage": "05_skills_fx",
+          "display": "video",
+          "hint": "对照施放时刻、透明边、入场与退场。无法还原实机时标明离线预览。",
+          "events": [
+            "alpha.issue"
+          ]
+        },
+        {
+          "id": "deliver",
+          "title": "BK2 回读",
+          "stage": "07_deliver",
+          "display": "delivery",
+          "hint": "核对目标文件名、解码、时长、透明通道和无音轨。"
+        }
+      ]
+    },
+    {
+      "id": "skill_fx",
+      "version": 1,
+      "group": "演出与声音",
+      "label": "技能特效",
+      "example": "把冰结师千里冰封的冰晶换成六角雪花",
+      "asset": "写明转职、技能名和想改的那一段效果。",
+      "pilot": "先看同一招在相同时刻的原版和新版回放，确认只改了选中的光效。",
+      "steps": [
+        {
+          "id": "source",
+          "title": "定位技能资源",
+          "stage": "01_survey",
+          "display": "checklist",
+          "hint": "确认转职、技能、分支和实际回放引用。"
+        },
+        {
+          "id": "layers",
+          "title": "分层与帧表",
+          "stage": "05_skills_fx",
+          "display": "frames",
+          "hint": "只改选定图层，保留帧位、空帧和共享链接。"
+        },
+        {
+          "id": "compare",
+          "title": "技能回放对照",
+          "stage": "05_skills_fx",
+          "display": "compare",
+          "hint": "在相同时刻对比施放、命中、退场和共享技能。",
+          "events": [
+            "timing.offset"
+          ]
+        },
+        {
+          "id": "deliver",
+          "title": "特效包回读",
+          "stage": "07_deliver",
+          "display": "delivery",
+          "hint": "逐项核实覆盖资源，排除不相关的觉醒与其他技能。"
+        }
+      ]
+    },
+    {
+      "id": "voice",
+      "version": 1,
+      "group": "演出与声音",
+      "label": "语音",
+      "example": "用我录的台词替换狂战士施放崩山击时的喊声",
+      "asset": "写明职业和触发时机，附上有权使用的录音或本机路径。",
+      "pilot": "先对照试听一句原声和新台词，再列出同一招会随机播放的其他声音。",
+      "steps": [
+        {
+          "id": "source",
+          "title": "语音事件与原声",
+          "stage": "01_survey",
+          "display": "checklist",
+          "hint": "查原版语音路径、共用范围与触发时机。"
+        },
+        {
+          "id": "sample",
+          "title": "原声与新台词",
+          "stage": "06_voice",
+          "display": "audio",
+          "hint": "先对照试听一句，检查音量、语气、长度和截断。"
+        },
+        {
+          "id": "coverage",
+          "title": "随机组与多段",
+          "stage": "06_voice",
+          "display": "stats",
+          "hint": "核对随机分支、多段触发及保留项，区分角色语音和音效。",
+          "events": [
+            "branch.missing"
+          ]
+        },
+        {
+          "id": "listen",
+          "title": "连续试听",
+          "stage": "06_voice",
+          "display": "audio",
+          "hint": "连听相邻事件，复核衔接、响度和重复感。"
+        },
+        {
+          "id": "deliver",
+          "title": "语音包回读",
+          "stage": "07_deliver",
+          "display": "delivery",
+          "hint": "对照事件表和包内条目，列出真实覆盖与保留情况。"
+        }
+      ]
+    },
+    {
+      "id": "sfx",
+      "version": 1,
+      "group": "演出与声音",
+      "label": "技能音效",
+      "example": "把剑魂拔刀斩的刀声换成清脆的金属声，保留喊声",
+      "asset": "写明转职和技能，附上有权使用的音效文件。",
+      "pilot": "仅在本地对照试听一次和连续三次的音效，检查尾音有没有打架。",
+      "steps": [
+        {
+          "id": "source",
+          "title": "声音事件",
+          "stage": "01_survey",
+          "display": "checklist",
+          "hint": "按声音事件核对原音效、触发分支及共用范围。"
+        },
+        {
+          "id": "sample",
+          "title": "单次试听",
+          "stage": "06_voice",
+          "display": "audio",
+          "hint": "对齐原时刻，听起音、尾音和人声遮挡。"
+        },
+        {
+          "id": "repeat",
+          "title": "连续三次试听",
+          "stage": "06_voice",
+          "display": "audio",
+          "hint": "检查重叠和截断，保留现场对照与本地样包。",
+          "events": [
+            "tail.overlap"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ui_room",
+      "version": 1,
+      "group": "界面与掉落",
+      "label": "界面与加载图",
+      "example": "把加载背景换成雪山，给进度条留出位置",
+      "asset": "附上界面、房间或加载画面的截图，标出想改的位置。",
+      "pilot": "先按原尺寸对比一处改动，检查文字和按钮有没有被挡住。",
+      "steps": [
+        {
+          "id": "source",
+          "title": "原场景与画布",
+          "stage": "01_survey",
+          "display": "gallery",
+          "hint": "定位真实图层、资源路径、帧表及分辨率。"
+        },
+        {
+          "id": "layer",
+          "title": "局部改版",
+          "stage": "05_skills_fx",
+          "display": "compare",
+          "hint": "按原尺寸先看一处改动，对照透明边和相邻状态。"
+        },
+        {
+          "id": "layout",
+          "title": "整体布局",
+          "stage": "05_skills_fx",
+          "display": "compare",
+          "hint": "检查文字、按钮和进度条，标明静态模拟范围。",
+          "events": [
+            "layout.overlap"
+          ]
+        },
+        {
+          "id": "deliver",
+          "title": "界面包回读",
+          "stage": "07_deliver",
+          "display": "delivery",
+          "hint": "回读修改格与保留格，列出分辨率和模式覆盖范围。"
+        }
+      ]
+    },
+    {
+      "id": "damage_font",
+      "version": 1,
+      "group": "界面与掉落",
+      "label": "伤害数字",
+      "example": "把暴击数字改成金色粗体，加上深色描边",
+      "asset": "发一张战斗飘字截图，说说想要的数字样式。",
+      "pilot": "先看几个数字连排在明暗两种背景上，检查小字能否看清、有没有挤在一起。",
+      "steps": [
+        {
+          "id": "source",
+          "title": "索引原字模",
+          "stage": "01_survey",
+          "display": "gallery",
+          "hint": "按实际帧位记录数字、符号和伤害变体。"
+        },
+        {
+          "id": "glyphs",
+          "title": "字模与符号",
+          "stage": "05_skills_fx",
+          "display": "gallery",
+          "hint": "先试几种宽窄不同的数字，统一基线、留白和描边。"
+        },
+        {
+          "id": "spacing",
+          "title": "明暗背景连排",
+          "stage": "05_skills_fx",
+          "display": "compare",
+          "hint": "检查长串、连续窄字、暴击和小字号，标明模拟间距。",
+          "events": [
+            "spacing.issue"
+          ]
+        },
+        {
+          "id": "deliver",
+          "title": "数字包回读",
+          "stage": "07_deliver",
+          "display": "delivery",
+          "hint": "核对字形、符号和变体覆盖，保留原格号与样张。"
+        }
+      ]
+    },
+    {
+      "id": "abyss_drop",
+      "version": 1,
+      "group": "界面与掉落",
+      "label": "深渊闪光",
+      "example": "把掉落时的闪光换成一束紫色星光",
+      "asset": "附上场景截图或短录像，指出要改的是深渊柱还是掉落闪光。",
+      "pilot": "先看一个图层的离线预览，检查最亮的一帧会不会挡住物品名。",
+      "steps": [
+        {
+          "id": "source",
+          "title": "定位触发场景",
+          "stage": "01_survey",
+          "display": "gallery",
+          "hint": "区分深渊柱和掉落闪光，锁定被引用图层。"
+        },
+        {
+          "id": "layer",
+          "title": "单层闪光",
+          "stage": "05_skills_fx",
+          "display": "frames",
+          "hint": "先看完整一轮，检查透明边和峰值亮度。"
+        },
+        {
+          "id": "compare",
+          "title": "掉落场景对照",
+          "stage": "05_skills_fx",
+          "display": "compare",
+          "hint": "对照物品名、人物遮挡、首尾和共享场景。",
+          "events": [
+            "flash.peak"
+          ]
+        },
+        {
+          "id": "deliver",
+          "title": "闪光包回读",
+          "stage": "07_deliver",
+          "display": "delivery",
+          "hint": "检查完整帧表、保留图层与实际生效范围。"
+        }
+      ]
+    },
+    {
+      "id": "font",
+      "version": 1,
+      "group": "界面与掉落",
+      "label": "文字字体",
+      "example": "检查这个字体能否显示聊天里的角色名和标点",
+      "asset": "附上候选字体文件和一句样文，最好带上菜单或聊天截图。",
+      "pilot": "仅在本地检查原字体和候选字体，列出缺字和不同字号下的字宽变化。",
+      "steps": [
+        {
+          "id": "source",
+          "title": "原字体与候选",
+          "stage": "01_survey",
+          "display": "checklist",
+          "hint": "确认原字体和候选文件，整理角色名、标点与菜单样文。"
+        },
+        {
+          "id": "glyphs",
+          "title": "字形覆盖",
+          "stage": "05_skills_fx",
+          "display": "stats",
+          "hint": "比较常用字、特殊符号及缺字情况。",
+          "events": [
+            "glyph.missing"
+          ]
+        },
+        {
+          "id": "readability",
+          "title": "字号与字宽",
+          "stage": "05_skills_fx",
+          "display": "checklist",
+          "hint": "检查不同字号的字宽变化，交付本地检查报告。"
+        }
+      ]
+    }
+  ]
+}
