@@ -55,7 +55,7 @@
 {"action":"inspect","project":"hero_v01","take":"look01_front","model":"gpt-image-2.6-flare","size":"1024x1536","images":["stages/02_pilot/craft/画布_正面.png","context/reference-实际摘要.png"],"prompt":"图一决定正面姿势、格距、身高与落脚点，图二决定人物和服装。只画一人，朝屏幕右前方，双手留空、靴底完整。保留深色短披风、琥珀护目镜和青铜扣。纯灰底，无武器、无字、无边框。"}
 ```
 
-3. 获得本批上传和消费许可后，复用 inspect 的全部输入，将 action 换为 submit，补入 `expected_user_id`、`input_sha256`、`max_credits`（单张最高点数）、`upload_approved:true` 和 `spend_approved:true`。账号、价格或输入变化时先重新核对。登记返回的 job_id 与实际 model。
+3. 用[一次性授权](hosts.md#一次性授权)申请 image，已启用待办的项目随单传 `decision_id`。获得本批上传和消费许可后，复用 inspect 的全部输入，将 action 换为 submit，补入 `expected_user_id`、`input_sha256`、`max_credits`（单张最高点数）、`upload_approved:true` 和 `spend_approved:true`。账号、价格或输入变化时先重新核对。登记返回的 job_id 与实际 model。
 4. 先用 compact 和 cloud_image_id 等状态变化，进入 succeeded 后调用下述 poll 落盘。只有旧版本无长等待时才每 5–10 秒调用 `{"action":"poll","project":"hero_v01","job_id":"实际的 aiimg_ 编号"}`。只有 succeeded 且有 image.path 才可引用。用 `read_image` 查看正面原稿后，再独立 inspect、submit、poll 背面。第二张示例如下。
 
 ```json

@@ -96,6 +96,23 @@ class QueueTest(unittest.TestCase):
             self.execute()
         self.assertFalse(self.client.jobs)
 
+    def test_per_order_decisions(self):
+        original = self.client.call
+        sent = []
+
+        def check(tool, **params):
+            if params.get("action") in ("body_submit", "submit"):
+                sent.append((params["segment"], params.get("decision_id")))
+            else:
+                self.assertNotIn("decision_id", params)
+            return original(tool, **params)
+
+        for n, row in enumerate(self.data):
+            row["decision_id"] = f"permission-{n}"
+        self.client.call = check
+        self.execute()
+        self.assertEqual(sent, [(x["segment"], x["decision_id"]) for x in self.data])
+
     def test_windows_and_recovery(self):
         self.execute()
         self.assertEqual(self.client.peak, 3)

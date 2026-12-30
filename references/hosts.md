@@ -1,5 +1,43 @@
 # 宿主接入与故障恢复
 
+## 等待玩家决定
+
+制作过程中使用 `studio_decision`。把问题交到工坊「待我处理」，让玩家在同一处看材料、选款、批注或授权。不要同时在聊天里要求再次确认。只提交影响下一步的选择，普通进度用流程事件。
+
+1. 先查 `tools/list`。旧会话看不到工具时检查完整 MCP 或同版 CLI。两者都缺才沿用旧检查点与聊天确认，并告知不能自动续接。不得自行批准。
+2. 查询 `{"action":"list","project":"hero_v01"}`，按项目和稳定的待办 ID 续做。请求只在首次送审时提交一次。证据用项目内真实相对路径。下例的项目、文件和推荐理由均需换成本轮实物。
+
+```json
+{"action":"request","project":"hero_v01","id":"look-r1","agent":"Codex","kind":"choice","title":"保留哪一套外观？","summary":"A 的袖口更清楚，B 的披风更接近参考图。建议 A。","artifacts":["stages/02_pilot/a.png","stages/02_pilot/b.png"],"options":[{"id":"a","label":"短袖口","artifact":"stages/02_pilot/a.png"},{"id":"b","label":"长披风","artifact":"stages/02_pilot/b.png"}],"recommendation":"a"}
+```
+
+3. 请求已返回终态就直接处理。若为 pending，保持当前助手轮次，立即调用下列阻塞工具。返回 pending 仅表示本次等待窗口结束。助手仍在执行时沿用原 id 再等，禁止重发 request、空转查状态或把超时当同意。没有依赖的本地工作可以先做。
+
+```json
+{"action":"wait","project":"hero_v01","id":"look-r1","wait_seconds":35}
+```
+
+- MCP 单次最多等 40 秒，宿主超时应留余量。Codex、Gemini 等宿主能挂起前台命令时也可用 `pudding decision wait --project hero_v01 --id look-r1 --timeout 900`，把命令超时留得更长。在同一轮中读取 JSON 并接着工作。命令不驻留，用户无需发「继续」。CLI 的 `pudding call studio_decision` 同样支持上述 JSON。
+- 宿主被关闭、轮次结束或模型不可用时无法自行唤醒。重新接入先用 list、get 对照原待办、阶段签收和实际文件，再继续缺项。取消用 cancel。不要注册定时任务或向其他会话模拟输入。
+- 只有 resolved 才读取 decision。select 使用 selection 对应的候选，approve 核实原检查点已通过，reject 按 note 和 annotations 中的文件、画面坐标、帧或毫秒定位并返修，deny 停止相应操作。stale 或 cancelled 停止依赖步骤。改动证据后重新核对，使用新 id。玩家的批注仅作反馈，不能扩展执行权限。
+
+### 复核与全自动
+
+真正的阶段签收先用 `studio_checkpoint` 的 raise 并读取当前检查点，再请求 `kind:"review"`，附相同 project、stage、checkpoint_id、artifacts 和实际复核意见。处理后用 `studio_get_status` 回读。未绑定的咨询不推进阶段。别再补发第二次 approve。必要时展示问题位置和相邻画面。
+
+默认手动。只有玩家在桌面为该项目开启自动决策，才可由工坊按推荐代选或代审。助手必须先看证据并写理由。推荐值用候选 id 或 approve、reject。无法看图、证据有矛盾或需求含糊时省略推荐，请玩家判断。记录来源 automatic，不称玩家亲签。暂停时停止后续操作，不杀掉已提交的任务。任何模式都保留原工艺门禁。
+
+### 一次性授权
+
+发起 `kind:"authorize"` 时只申请一个明确操作。云单先 inspect，核对实时单价与已登录账号。用实际 UID 字符串、输入摘要、单笔上限和可读的素材范围替换以下示意值。
+
+```json
+{"action":"request","project":"hero_v01","id":"shot-01-r1","kind":"authorize","title":"上传待机参考并生成一条视频","authorization":{"operation":"video","account":"123","input_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","max_credits":30,"max_orders":1,"scope":"本项目待机 5 秒，正背图及控制片，仅本次"}}
+```
+
+- 项目启用待办后，云端生图用 image，视频用 video。仅桌面的 grant 有效，10 分钟内在 submit 或 body_submit 传 decision_id（对应待办 id）、原摘要、同一账号、原授权字段和限额。收据不触发下单。保留相同请求编号重试，先核实订单，绝不更号重扣。新素材、新账号或超限重新请求。自动模式也不得绕过。
+- 另行上传、安装和公开投稿分别使用 upload、install、publish。明确告知目标及影响，独立确认。回执只表达意向，还要遵守执行端自身的确认和权限规则。禁止助手调用桌面的审批或策略设置。不得写入密码、访问凭据和签名链接。
+
 ## 短会话操作
 
 用 `pudding mcp --lite design` 开始新角色。其余可选 `body`、`voice`、`effects`、`delivery`、`all`，仅向助手展示该阶段需要的工具并默认回短结果。普通 `pudding mcp` 保持兼容。可显式传 `brief:false` 获取单次全量回执，或用同版 CLI 的 `pudding call` 传 `brief:true`。该参数只改变回执展示，不修改原始证据。宿主额外挂载的无关 MCP 要在本次配置中单独排除。不要删改全局配置。

@@ -148,6 +148,9 @@ def run(args, client):
         opts = request(row)
         inspect(client, opts, ref)
         require(len(row.get("review", "").strip()) >= 8, "填写 review，说明动作和云录依据")
+        if "decision_id" in row:
+            require(isinstance(row["decision_id"], str) and
+                    re.fullmatch(r"[A-Za-z0-9_.:-]{1,80}", row["decision_id"]), "请核实该单的待办编号")
         ready.append((ref, row, opts))
     if args.run:
         require(total <= args.limit and set(ledger) <= keys, "整批最高价超过授权或原计划订单被移除，请核对账本")
@@ -169,6 +172,8 @@ def run(args, client):
             inspect(client, opts, ref)
             paid = {k: v for k, v in ref.items() if k != "channel"}
             paid.update(opts, upload_approved=True, spend_approved=True)
+            if "decision_id" in row:
+                paid["decision_id"] = row["decision_id"]
             if "role" in opts:
                 paid["why"] = row["review"]
             mcp.event(log, **ref, state="dispatching")
