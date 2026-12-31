@@ -22,12 +22,18 @@ SKIP = {"accepted", "awaiting_review", "skipped", "assigned_local", "repair_revi
 IN_FLIGHT = {"queued", "submitting", "running"}
 # Only exact pre-order rejections surfaced by the MCP video submit path.
 # Unknown wording (including a different client version) stays ambiguous.
+# These historic replies prove non-acceptance. Keep exact matching, retire the obsolete UI path.
+LEGACY_DECLINES = {
+    "本项目剩余额度不足，请在「待我处理 → 云端额度」核对原预算，必要时由玩家追加。结束本项目本轮，继续其他独立项目。":
+        "本项目剩余额度不足，先复用原片或继续其他项目。确需续用时由本人在「算力钱包 → 原项目续用余额」确认。",
+    "云端委托未开启或已关闭。请玩家在「待我处理 → 云端额度」核对预授权，结束本项目本轮，不要换号申请。":
+        "云端委托未开启或已关闭。请在「创作设置」核对云端权限，并在原项目对话中确认上传和花点范围。",
+}
 DECLINED = {
+    *LEGACY_DECLINES,
     "本次委托剩余可用点数不足，先复用已有素材或继续其他项目。充值后如需继续，请本人在「算力钱包 → 原项目续用余额」确认。",
     "本项目剩余额度不足，请核对原云端额度。暂停花点，先复用已有素材或继续其他独立项目。",
     "云端委托未开启或已关闭。请玩家在布丁酱创作设置中核对云端权限和原项目，勿换号申请。",
-    "本项目剩余额度不足，请在「待我处理 → 云端额度」核对原预算，必要时由玩家追加。结束本项目本轮，继续其他独立项目。",
-    "云端委托未开启或已关闭。请玩家在「待我处理 → 云端额度」核对预授权，结束本项目本轮，不要换号申请。",
     "项目自动预算停用或授权编号已变化。请核对原委托，不能另开额度。",
     "当前在途任务已满，请等待已提交任务完成",
     "视频联调额度已用完",
@@ -152,7 +158,7 @@ def run(args, client):
     if delegated:
         require(args.run and not args.refresh, "--autopilot 仅用于 --run，恢复原单请单用 --refresh")
         require({"studio_enable_autopilot", "studio_decision"} <= client.names,
-                "当前客户端不支持自动额度，未派单。请核对同版布丁酱")
+                "当前工具不支持自动额度，未派单。核对 MCP 和 CLI 版本，旧助手请在任务结束后重启")
     if args.run:
         require(args.upload_consent and args.spend_consent and args.limit and args.limit > 0,
                 "请提供本批上传与消费许可，以及整个计划的正数点数上限")
@@ -202,7 +208,7 @@ def run(args, client):
         require(len(row.get("review", "").strip()) >= 8, "填写 review，说明动作和云录依据")
         if "decision_id" in row:
             require(isinstance(row["decision_id"], str) and
-                    re.fullmatch(r"[A-Za-z0-9_.:-]{1,80}", row["decision_id"]), "请核实该单的待办编号")
+                    re.fullmatch(r"[A-Za-z0-9_.:-]{1,80}", row["decision_id"]), "请核实该单的原授权编号")
         ready.append((ref, row, opts))
     if args.run:
         require(total <= args.limit and set(ledger) <= keys, "整批最高价超过授权或原计划订单被移除，请核对账本")
@@ -251,6 +257,8 @@ def run(args, client):
             except RuntimeError as error:
                 if explicitly_declined(str(error)):
                     mcp.event(log, **ref, state="declined", request_sha256=fingerprint)
+                    if str(error) in LEGACY_DECLINES:
+                        raise RuntimeError(LEGACY_DECLINES[str(error)]) from None
                 # Only a subsequent explicit --run can retry. Never retry in this loop.
                 raise
             require(ack.get("id") and ack.get("project") == ref["project"] and ack.get("segment") == ref["segment"],

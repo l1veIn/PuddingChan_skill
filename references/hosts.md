@@ -2,6 +2,8 @@
 
 助手使用已接入的 MCP 或同版 `pudding call 工具名`，后者从标准输入读取 UTF-8 JSON。例中的项目、选项、原话和证据必须替换为本次实值。先用 `studio_decision triage` 和 `studio_get_status` 查重。已有工程沿用原项目 ID。见[宿主连接与安装](troubleshooting.md#三种入口)。
 
+新建 `studio_decision request` 只用 `kind=choice`。旧式 `authorize` 和 `review` 返回 `status=use_chat` 时没有入队，按 `next_action` 在聊天中确认缺项或实审材料。不要重发、轮询或等工坊按钮。续作见[旧项目待办](troubleshooting.md#旧项目待办)。
+
 ## 等待玩家决定
 
 普通角色先由玩家在本次对话里选正面。已明确委托助手代选时按[自动选款](#开启全自动制作)执行。无需切换窗口。已有同版本选款先读 `studio_decision get`，不重复出题。
@@ -19,14 +21,14 @@
 ```
 
 3. 回读 `status=resolved`、`decision.action=select` 和 `selected_option.artifact`，核对原图和对应云单。`source=chat` 记录转述的原话，`automatic` 记录助手代选。两者均不授予费用、安装或投稿权限。工具会核对云图与 `bind_design`、`choose`。玩家指的显示顺序、选项 ID、本地 `candidate` 和云图编号可以不同。
-4. 若已在其他端解决，复用原结果。换图、退回或 `stale` 时保留旧版，使用新的轮次和真实材料。`cancelled` 不推进。选款不受理 `review`、`authorize`，详见[旧项目待办](troubleshooting.md#旧项目待办)。
+4. 若已在其他端解决，复用原结果。换图、退回或 `stale` 时保留旧版，使用新的轮次和真实材料。选款已 `cancelled` 时不推进。选款不受理 `review`、`authorize`，详见[旧项目待办](troubleshooting.md#旧项目待办)。
 
 ## 项目预算
 
 本地制作不需云端授权。涉及布丁云时，先核对账号、[实时单价和预计范围](video.md#布丁云计价)、允许上传的参考及派生素材、用途和花点许可。已有明确答复就沿用。只问欠缺的内容。玩家指定的项目或整批上限要守住，未给数字时不要要求玩家填表或把预估写成上限。
 
 1. 按设备和本次委托用 `studio_video_budget configure` 保存 `mode`。`local` 为本机单录，`cloud` 为布丁云，`mixed` 为云端三栏和本机单录。定妆和动作可以用不同渠道。仅视频走云端时附 `local_design:true`。
-2. 已获准使用布丁云且当前账号已启用云端制作时，在原项目调用 `studio_enable_autopilot`。`purpose` 用 4–300 个字符说明本次获准的素材和用途，不写隐私或凭据。仅玩家指定更低总额时附整数 `project_limit`（1–1000000）。`manual` 表示玩家选款，日常技术复核仍由受托助手完成。
+2. 已获准使用布丁云且当前账号已启用云端制作时，在原项目调用 `studio_enable_autopilot`。`purpose` 用 4–300 个字符说明本次获准的素材和用途，不写隐私或凭据。玩家有硬上限时附整数 `project_limit`（1–1000000）。续作保留原上限和选款方式，已有有效回执就复用，剩余额度不作新上限。`manual` 表示玩家选款，日常技术复核仍由受托助手完成。
 
 ```json
 {"project":"hero_v01","cloud":true,"cloud_consent":true,"purpose":"上传本角色参考图、职业画布、选中正面、派生背面和动作控制片，制作定妆、动作及必要返修，已获花点许可","review_mode":"manual"}
@@ -54,7 +56,7 @@
 {"action":"reject","project":"hero_v01","checkpoint_id":"原检查点编号","reviewer":"Codex","authorization":"玩家委托完成全套并复核动作","note":"两组待机握刀稳定，走路换脚清楚。奔跑第 3 格柄端脱离手掌，先复取同姿窗口。"}
 ```
 
-3. 确认 `checkpoint.channel=tool` 和本版状态。退回后先查原片，修订留对照，重新提交本版证据。通过时 `status=approved` 且对应阶段 `done`。不以进度事件代签。自动模式也可用绑定同一检查点的 `studio_decision review`，附 `checkpoint_id`、材料、观察和 `recommendation`。两条路线只走一条。旧待办按[原回执接续](troubleshooting.md#旧项目待办)。
+3. 确认 `checkpoint.channel=tool` 和本版状态。退回后先查原片，修订留对照，重新提交本版证据。通过时 `status=approved` 且对应阶段 `done`。不以进度事件代签。玩家指定亲审的步骤先展示本版材料，在对话中确认结论。旧待办按[原回执接续](troubleshooting.md#旧项目待办)。
 
 ## 批量制作与恢复
 

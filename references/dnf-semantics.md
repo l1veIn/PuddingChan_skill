@@ -4,7 +4,7 @@
 | --- | --- |
 | 客户端是否完整 | pudding_doctor 核对图像、技能回放、音频、视频根和可用工具。多个目录先确定目标，同一工程不能混用不同客户端。 |
 | 先查哪一类 | 按[独立项目](independent.md)锁定目标。全局作品不依赖职业素体、动作或视频。记录客户端版本、项目 ID、原始来源、目标清单与冲突范围。 |
-| 界面、数字和载入画面 | dnf_search_assets 按关键词检索本机 NPK 与 IMG 路径。studio_interface 对选中的源检视、导出、替换并回读，见[界面工序](interface.md)。 |
+| 界面、数字和载入画面 | dnf_search_assets 按关键词检索本机 NPK 与 IMG 路径。多卷主题查[场景核对表](interface.md#场景核对表)，单件用 studio_interface 检视、导出、替换并回读，见[界面工序](interface.md#找到界面原件)。 |
 | 文字字体 | dnf_font_inspect 查看本机 Fonts 与实际候选，报告缺字和未验证项。只读检查，勿将字体当成战斗数字贴图。 |
 | 散件、光环和深渊 | dnf_search_assets 查路径，studio_layers inspect 核实帧表。分别看部位和层级、常驻前后景、掉落实际场景。 |
 | 角色语音和技能音效 | 声音先核映射，再查实际声库。studio_voice_catalog 统计 VOICE，studio_sfx 勘测纯音效，两者的覆盖率分开记录。 |

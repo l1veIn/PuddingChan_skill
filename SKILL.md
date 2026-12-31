@@ -10,15 +10,15 @@ description: 在布丁酱工坊制作、修改、预览与验收 DNF 补丁，�
 ## 开始就做有用的事
 
 1. 查 `tools/list`、`pudding_doctor`，再用 `studio_list_projects` 查重。缺少 MCP 工具可用 `pudding call 工具名`，标准输入 UTF-8 JSON。首次环境准备见[宿主](references/hosts.md#本地制作环境)，卡住再看[排查](references/troubleshooting.md)。
-2. 用[本机原版](references/dnf-semantics.md)和[知识库](references/knowledge.md)核实职业、转职、资源路径与共享范围。只问会改变成品的缺项。已有参考图就用它判断造型。没说要公开时先交本地成品。
-3. 用 `studio_init_project` 传 id、name、job、patch_types，按需传 subclass、skills、reference_image、workflow_id。续作通过 `studio_get_status` 读当前项目、修订、缺口和在途任务，复用已验收素材。遇到 dnfmodel 工程先按[旧工程导入](references/import-legacy.md)只读识别并转入新目录。
+2. 用[本机原版](references/dnf-semantics.md)和[知识库](references/knowledge.md)核实职业、转职、资源路径与共享范围。只问会改变成品的缺项。参考图只作造型依据，不能直接绑定。定妆默认忠实原作，逐项核对职业、性别、剪裁、配色和关键装饰。没说要公开时先交本地成品。
+3. 新项目用 `studio_init_project` 传 id、name、job、patch_types，按需传 subclass、skills、reference_image、workflow_id。续作沿用原 ID，用 `studio_get_status` 和 `studio_decision triage` 核对修订、缺口和在途任务，复用已验收素材。旧授权或复核卡住时按[原项目接续](references/troubleshooting.md#旧项目待办)处理。遇到 dnfmodel 工程先按[旧工程导入](references/import-legacy.md)只读识别并转入新目录。
 4. 读取项目的 [动态流程](references/workflows.md) 与 [模板](workflows.json)。制作工具会自动记录活动。仅为关键对照、外部完成的步骤补 `studio_step_event`，用当前 revision、step_id、唯一 event_id，附项目内真实文件。旧工程按快照续做。批量时各项目单独记账和恢复。
 
 ## 一次约好做法
 
 - 报预计点数和时间，说明哪些步骤复用、哪些会花点。选择本机或已有原片时走本地；选布丁云时查实时价格。费用预估供参考，用户明确说的花费上限始终有效。
-- 玩家已明确委托本项目使用布丁云、可上传的素材与扣点范围时，按[授权说明](references/hosts.md#开启全自动制作)调用 `studio_enable_autopilot`。首次需账号本人开启「允许助手使用布丁点」。在授权范围内直接试录、补背面、调整拼录和返修。权限不足、将超出明确限制或余额不足时，先做不受影响的工作，再说明缺口。只做本地的项目传 `cloud:false`。
-- 默认让玩家在聊天中选一次正面定妆。展示编号清晰的图，等对方回“选第几张”，用 `studio_decision` 的 `answer` 记录本版选择，再继续。已明确指定定妆或委托你选时，自己查看候选并说明取舍。只有玩家要分阶段看才分段等待。交互示例见[对话选款](references/hosts.md#等待玩家决定)。
+- 玩家已明确委托本项目使用布丁云、可上传的素材与扣点范围时，按[授权说明](references/hosts.md#项目预算)调用 `studio_enable_autopilot`。首次需账号本人开启「允许助手使用布丁点」。在授权范围内直接试录、补背面、调整拼录和返修。权限不足、将超出明确限制或余额不足时，先做不受影响的工作，再说明缺口。只做本地的项目传 `cloud:false`。
+- 只为 `choice` 新建请求。收到 `use_chat` 时按 `next_action` 处理，工坊没有待点的批准按钮。默认让玩家在聊天中选一次正面定妆。展示编号清晰的图，等对方回“选第几张”，用 `studio_decision` 的 `answer` 记录本版选择，再继续。已明确指定定妆或委托你选时，自己查看候选并说明取舍。只有玩家要分阶段看才分段等待。交互示例见[对话选款](references/hosts.md#等待玩家决定)。
 - 助手负责技术复核。实看证据后，按项目需要用 `studio_checkpoint` 登记自检，写自己的身份、委托依据和观察。只做小样就停在小样。安装、写游戏目录和公开投稿各自需要明确许可。
 
 ## 先选作品类型
@@ -51,7 +51,7 @@ description: 在布丁酱工坊制作、修改、预览与验收 DNF 补丁，�
 
 ## 交付
 
-拿到自制旧 NPK 时，先用 `studio_import_npk inspect` 在本机清点，告诉作者可拆分的作品和待核对内容。按[交付指南](references/delivery.md)逐组导入独立项目、检查预览和验收。保留原包，不猜未知素材归属。新投稿先 `studio_publish inspect`。允许作者一次指定整批作品、公开分发范围与合集，按[批量送审](references/delivery.md#批量送审)逐件核对后自动提交，单件异常跳过续做。已有作品走「我的投稿 → 更新作品」，保留原口令。
+拿到自制旧 NPK 时，先用 `studio_import_npk inspect` 在本机清点，告诉作者可拆分的作品和待核对内容。按[交付指南](references/delivery.md)逐组导入独立项目、检查预览和验收。保留原包，不猜未知素材归属。新投稿先 `studio_publish inspect`。允许作者一次指定整批作品、公开分发范围与合集，按[批量送审](references/delivery.md#批量送审)逐件核对后自动提交，单件异常跳过续做。已有作品走「我的投稿 → 更新作品」，保留原口令。原工程丢失时，按[恢复已发布成品](references/delivery.md#恢复已发布成品)核对账号和版本，用 studio_publish restore 取回自己已上架的文件。
 
 各品类都按[交付指南](references/delivery.md)回读本次成品，核对实际路径和影响范围，登记本版检查结果。复合委托逐件核对，缺少素材时保留已完成部分。遇阻看[排查](references/troubleshooting.md)，一个项目遇阻继续其他独立项目。
 

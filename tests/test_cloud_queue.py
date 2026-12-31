@@ -299,8 +299,13 @@ class QueueTest(unittest.TestCase):
         self.client.call = call
         log = self.args.plan.with_suffix(".cloud.jsonl")
         for n in range(4):
-            with self.assertRaises(RuntimeError):
+            with self.assertRaises(RuntimeError) as raised:
                 self.execute()
+            self.assertNotIn("待我处理", str(raised.exception))
+            if n == 1:
+                self.assertIn("原项目续用余额", str(raised.exception))
+            if n == 2:
+                self.assertIn("创作设置", str(raised.exception))
             self.assertEqual(len(attempts), n + 1)
             self.assertFalse(self.client.jobs)
             self.assertEqual(cloud.read_log(log)["request-01"]["state"], "declined")
