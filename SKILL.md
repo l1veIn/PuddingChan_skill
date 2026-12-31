@@ -1,6 +1,6 @@
 ---
 name: puddingchan
-description: 在布丁酱工坊制作、修改、预览与验收 DNF 补丁，按品类查询本机资源。适用于角色、时装散件、光环、武器、技能特效、觉醒、Buff、语音、技能音效、UI、加载画面、伤害数字、文字字体检查、深渊闪光，亦适用于旧 NPK 拆分、旧 dnfmodel 工程续作和独立作品投稿。
+description: 在布丁酱工坊制作、修改、预览与验收 DNF 补丁，按品类查询本机资源。适用于角色、时装散件、光环、武器、技能特效、觉醒、Buff、语音、技能音效、UI、加载画面、伤害数字、文字字体检查、深渊闪光，以及宠物、召唤物、特殊变身和待机舞蹈等通用图像。亦适用于旧 NPK 拆分、旧 dnfmodel 工程续作和独立作品投稿。
 ---
 
 # 布丁酱制作工坊
@@ -30,11 +30,12 @@ description: 在布丁酱工坊制作、修改、预览与验收 DNF 补丁，�
 | 整个角色、前景 | `character` | [本体制作](references/craft-sop.md)，另读下方角色工序 |
 | 武器 | `weapon` | [款式、分层与握点](references/weapon-submission.md) |
 | 单件时装、光环 | `piece`、`aura` | [部位、前后层与外观对照](references/independent.md#时装散件和光环) |
-| 觉醒插画、特写、变身 | `awakening` | [按真实图层制作](references/extras.md)，旧宿主见[封装范围](references/delivery.md#独立演出交付) |
+| 觉醒插画、特写、觉醒变身 | `awakening` | [按真实图层制作](references/extras.md)，旧宿主见[封装范围](references/delivery.md#独立演出交付) |
 | 加 Buff 的视频 | `buff` | [按转职核对 BK2](references/extras.md#独立-buff-动画)，纯视频不需要 IMG |
 | 技能染色、光效 | `skill_fx` | [实际回放和完整帧表](references/extras.md)，投稿用 `fx` |
 | 人声、技能音效 | `voice`、`sfx` | [标签、分支与试听](references/voice.md)，纯音效仅本地 |
 | 界面、房间、登录或加载图 | `ui_room` | [界面图层与布局](references/interface.md) |
+| 宠物、召唤物、非觉醒变身、套装舞蹈等 | `generic_img` | [定位场景与多图替换](references/independent.md#通用图像) |
 | 战斗跳出的数字 | `damage_font` | [数字、符号和连排](references/interface.md#伤害数字) |
 | 菜单、聊天文字字形 | `font` | [原字体和候选检查](references/interface.md#游戏文字字体)，仅本地检查 |
 | 深渊柱子或掉落闪光 | `abyss_drop` | [场景资源与触发核查](references/independent.md#深渊柱子和掉落闪光) |

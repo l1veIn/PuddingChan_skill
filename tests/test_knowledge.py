@@ -14,6 +14,17 @@ def data(name):
 
 
 class Knowledge(unittest.TestCase):
+    def test_generic_image_workflow_keeps_its_own_delivery(self):
+        catalog = json.loads((ROOT / "workflows.json").read_text("utf-8"))
+        rows = [item for item in catalog["templates"] if item["id"] == "generic_img"]
+        self.assertEqual(len(rows), 1)
+        row = rows[0]
+        self.assertEqual(row.get("base_type", row["id"]), "generic_img")
+        steps = row["steps"]
+        self.assertTrue(any(s["display"] == "compare" and s["stage"] == "05_skills_fx" for s in steps))
+        self.assertEqual(steps[-1]["stage"], "07_deliver")
+        self.assertIn("references/independent.md#通用图像", (ROOT / "SKILL.md").read_text("utf-8"))
+
     def test_template_and_data_versions(self):
         doc = json.loads((ROOT / "updates/v1.json").read_text("utf-8"))
         last = json.loads(gzip.decompress(base64.b64decode(doc["payload"])))

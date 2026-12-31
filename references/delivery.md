@@ -89,6 +89,7 @@
 | fx | 常规技能独立图像包，按实际覆盖填写转职 | skill_fx |
 | voice | 角色语音 NPK 或带 sounds/ 目标的 OGG，附 PNG 封面或 WebP 预览。纯技能音效不属于这个入口 | audio |
 | ui_room | 界面 NPK，确认真实作用范围 | ui_room |
+| generic_img | [通用图像](independent.md#通用图像)独立 NPK 和封面，核对每条替换路径及共用场景 | generic_img |
 | damage_font | 伤害数字 NPK，核各数字、符号及连击排版 | damage_font |
 
 这是 `studio_prepare_submission` 的输入范围。UI 和伤害数字按[界面工序](interface.md)从真实原件导出模板、绘制和封装。散件、光环、深渊按[独立图层封装](independent.md#独立图层封装)逐件核对，旧宿主缺相应类型时请升级配套工具。纯音效和文字字体不提交。

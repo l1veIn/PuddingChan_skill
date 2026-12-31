@@ -582,6 +582,45 @@
           "hint": "检查不同字号的字宽变化，交付本地检查报告。"
         }
       ]
+    },
+    {
+      "id": "generic_img",
+      "version": 1,
+      "group": "其他",
+      "label": "通用图像",
+      "example": "把企鹅宠物的待机和走路动作换成一只提灯小水母",
+      "asset": "说明宠物、召唤物、特殊变身或套装舞蹈出现的场景，可在助手对话里附截图、录像或自己的旧包。",
+      "pilot": "先看一个动作的原版和新版，核对位置、遮挡和其他会一起变化的场景。",
+      "steps": [
+        {
+          "id": "source",
+          "title": "找到原版",
+          "stage": "01_survey",
+          "display": "gallery",
+          "hint": "按触发场景确认目标，列出共用资源和不改的图层。"
+        },
+        {
+          "id": "layer",
+          "title": "制作替换图层",
+          "stage": "05_skills_fx",
+          "display": "frames",
+          "hint": "逐项核对帧数、画布、位置和透明边。"
+        },
+        {
+          "id": "compare",
+          "title": "原版与成品对照",
+          "stage": "05_skills_fx",
+          "display": "compare",
+          "hint": "看清每个动作的起止、循环和前后层。说明实际影响范围。"
+        },
+        {
+          "id": "deliver",
+          "title": "核对交付包",
+          "stage": "07_deliver",
+          "display": "delivery",
+          "hint": "回读全部替换项，确认没有夹带无关资源。"
+        }
+      ]
     }
   ]
 }
