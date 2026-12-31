@@ -100,6 +100,24 @@ def read_log(path):
     return ledger
 
 
+def check_delegation(client, ref, decision_id, quote):
+    """Read the original receipt only. The client and server reserve the actual order."""
+    require(quote == ref["max_credits"], "单价已变化，核实本单现价后再继续")
+    receipt = client.call("studio_decision", action="get", project=ref["project"], id=decision_id)
+    decision = receipt.get("decision") or {}
+    auth = receipt.get("authorization") or {}
+    budget = receipt.get("budget") or {}
+    require(receipt.get("project") == ref["project"] and receipt.get("id") == decision_id
+            and receipt.get("kind") == "authorize" and receipt.get("status") == "resolved"
+            and receipt.get("mode") == "automatic" and decision.get("action") == "grant"
+            and decision.get("source") == "delegated" and auth.get("operation") == "project_budget"
+            and auth.get("account") == str(ref["expected_user_id"]) and budget.get("active") is True,
+            "本项目自动授权未生效、已暂停或账号不符。保留原计划，请核对待我处理")
+    remaining = budget.get("remaining_credits")
+    require(type(remaining) is int and remaining >= quote,
+            "本项目剩余额度不足或待核对。仅暂停本项目，勿重复申请，请玩家查看云端额度")
+
+
 def run(args, client):
     rows = json.loads(args.plan.read_text("utf-8-sig"))
     require(isinstance(rows, list) and rows, "计划需要非空任务数组")
@@ -107,6 +125,11 @@ def run(args, client):
     pause = args.plan.with_suffix(".pause")
     ledger = read_log(log)
     active, ready, keys, claims = [], [], set(), set()
+    delegated = getattr(args, "autopilot", False)
+    if delegated:
+        require(args.run and not args.refresh, "--autopilot 仅用于 --run，恢复原单请单用 --refresh")
+        require({"studio_enable_autopilot", "studio_decision"} <= client.names,
+                "当前客户端不支持自动额度，未派单。请核对同版布丁酱")
     if args.run:
         require(args.upload_consent and args.spend_consent and args.limit and args.limit > 0,
                 "请提供本批上传与消费许可，以及整个计划的正数点数上限")
@@ -154,6 +177,14 @@ def run(args, client):
         ready.append((ref, row, opts))
     if args.run:
         require(total <= args.limit and set(ledger) <= keys, "整批最高价超过授权或原计划订单被移除，请核对账本")
+        if delegated and ready:
+            # Keep pauses and recovery scoped to one project per plan. Never issue a grant here.
+            first = ready[0][1]
+            require(first.get("decision_id") and all(
+                row.get(k) == first.get(k)
+                for row in rows if row.get("state") not in SKIP
+                for k in ("project", "expected_user_id", "decision_id")),
+                "自动计划须仅含一个项目、同一账号及原 decision_id。不同项目请分开运行")
         for project in {ref["project"] for ref, _, _ in ready}:
             if rows[0].get("scope") != "pilot":
                 status = client.call("studio_get_status", project=project)
@@ -169,7 +200,9 @@ def run(args, client):
                 ready.clear()
                 break
             ref, row, opts = ready.pop(0)
-            inspect(client, opts, ref)
+            current = inspect(client, opts, ref)
+            if delegated:
+                check_delegation(client, ref, row["decision_id"], current["credits"])
             paid = {k: v for k, v in ref.items() if k != "channel"}
             paid.update(opts, upload_approved=True, spend_approved=True)
             if "decision_id" in row:
@@ -213,6 +246,8 @@ def main():
         mode.add_argument("--" + name, action="store_true")
     parser.add_argument("--upload-consent", action="store_true")
     parser.add_argument("--spend-consent", action="store_true")
+    parser.add_argument("--autopilot", action="store_true",
+                        help="核对单项目已有的自动额度。不会开通或追加额度")
     parser.add_argument("--window", type=int, default=1)
     parser.add_argument("--limit", type=int)
     parser.add_argument("--timeout", type=int, default=7200)

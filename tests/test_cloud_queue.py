@@ -120,6 +120,85 @@ class QueueTest(unittest.TestCase):
         self.assertEqual(self.client.calls.count("body_submit"), 4)
         self.assertEqual(self.client.calls.count("download"), 4)
 
+    def delegate(self, **overrides):
+        self.client.names = {"studio_enable_autopilot", "studio_decision", "studio_video"}
+        self.args.autopilot = True
+        for row in self.data:
+            row["decision_id"] = "first-grant"
+        self.grant = dict(project="trial", id="first-grant", status="resolved", kind="authorize",
+                          mode="automatic", decision=dict(source="delegated", action="grant"),
+                          authorization=dict(operation="project_budget", account="9"),
+                          budget=dict(active=True, remaining_credits=4))
+        self.grant.update(overrides)
+        self.checks = []
+        original = self.client.call
+
+        def check(tool, **params):
+            self.assertNotEqual(tool, "studio_enable_autopilot")
+            if tool == "studio_decision":
+                self.assertEqual(params, dict(action="get", project="trial", id="first-grant"))
+                self.checks.append(params)
+                return self.grant
+            if params.get("action") in ("body_submit", "submit"):
+                self.assertEqual(params["decision_id"], "first-grant")
+                self.grant["budget"]["remaining_credits"] -= params["max_credits"]
+            return original(tool, **params)
+
+        self.client.call = check
+
+    def test_delegated_reads_one_existing_grant_never_issues_another(self):
+        self.delegate()
+        self.execute()
+        self.execute()
+        self.assertEqual(len(self.checks), 4)
+        self.assertEqual(len(self.client.jobs), 4)
+        self.assertEqual(self.grant["budget"]["remaining_credits"], 0)
+
+    def test_delegated_requires_same_project_account_and_receipt(self):
+        self.delegate()
+        for field, value in [("project", "other"), ("expected_user_id", 8), ("decision_id", "second")]:
+            original, self.data[-1][field] = self.data[-1][field], value
+            with self.assertRaisesRegex(ValueError, "自动计划"):
+                self.execute()
+            self.data[-1][field] = original
+        self.assertFalse(self.client.jobs)
+        self.assertFalse(self.checks)
+
+    def test_delegated_rejects_unknown_mode_lapsed_or_wrong_grant(self):
+        self.delegate()
+        for field, value in [("project", "other"), ("mode", "paused"), ("status", "pending"),
+                             ("decision", dict(action="grant", source="automatic")),
+                             ("authorization", dict(operation="project_budget", account="3")),
+                             ("budget", dict(active=False, remaining_credits=4))]:
+            original, self.grant[field] = self.grant[field], value
+            with self.assertRaisesRegex(ValueError, "授权未生效"):
+                self.execute()
+            self.grant[field] = original
+        self.client.names.remove("studio_enable_autopilot")
+        with self.assertRaisesRegex(ValueError, "不支持自动额度"):
+            self.execute()
+        self.assertFalse(self.client.jobs)
+
+    def test_delegated_exhausted_recovers_only_prior_orders(self):
+        self.delegate(budget=dict(active=True, remaining_credits=1))
+        with self.assertRaisesRegex(ValueError, "剩余额度不足"):
+            self.execute()
+        self.assertEqual(len(self.client.jobs), 1)
+        self.assertEqual(len(self.checks), 2)
+        self.args.run, self.args.refresh, self.args.autopilot = False, True, False
+        self.execute()
+        self.assertEqual(len(self.checks), 2)
+        self.assertEqual(self.client.calls.count("body_submit"), 1)
+        self.assertEqual(self.client.calls.count("download"), 1)
+
+    def test_delegated_price_drop_still_requires_fresh_quote(self):
+        self.delegate()
+        self.data[0]["max_credits"] = 2
+        self.args.limit = 5
+        with self.assertRaisesRegex(ValueError, "单价已变化"):
+            self.execute()
+        self.assertFalse(self.client.jobs)
+
     def test_plan_only_inspects(self):
         self.args.run = False
         self.execute()
