@@ -52,7 +52,7 @@ description: 在布丁酱工坊制作、修改、预览与验收 DNF 补丁，�
 
 ## 交付
 
-拿到自制旧 NPK 时，先用 `studio_import_npk inspect` 在本机清点，告诉作者可拆分的作品和待核对内容。按[交付指南](references/delivery.md)逐组导入独立项目、检查预览和验收。保留原包，不猜未知素材归属。新投稿先 `studio_publish inspect`。允许作者一次指定整批作品、公开分发范围与合集，按[批量送审](references/delivery.md#批量送审)逐件核对后自动提交，单件异常跳过续做。已有作品走「我的投稿 → 更新作品」，保留原口令。原工程丢失时，按[恢复已发布成品](references/delivery.md#恢复已发布成品)核对账号和版本，用 studio_publish restore 取回自己已上架的文件。
+拿到自制旧 NPK 时，先用 `studio_import_npk inspect` 在本机清点，告诉作者可拆分的作品和待核对内容。按[交付指南](references/delivery.md)逐组导入独立项目、检查预览和验收。保留原包，不猜未知素材归属。新投稿先 `studio_publish inspect`。同一合包拆出的组件和工坊已关联的作品默认自动归集，先核对合集名及本次选中的独立组件。允许作者一次指定整批作品、公开分发范围与合集，按[批量送审](references/delivery.md#批量送审)逐件核对后自动提交，单件异常跳过续做。已有作品走「我的投稿 → 更新作品」，保留原口令。原工程丢失时，按[恢复已发布成品](references/delivery.md#恢复已发布成品)核对账号和版本，用 studio_publish restore 取回自己已上架的文件。
 
 各品类都按[交付指南](references/delivery.md)回读本次成品，核对实际路径和影响范围，登记本版检查结果。复合委托逐件核对，缺少素材时保留已完成部分。遇阻看[排查](references/troubleshooting.md)，一个项目遇阻继续其他独立项目。
 
