@@ -20,6 +20,22 @@ def sibling(name):
 mcp = sibling("queue")
 SKIP = {"accepted", "awaiting_review", "skipped", "assigned_local", "repair_review"}
 IN_FLIGHT = {"queued", "submitting", "running"}
+# Only exact pre-order rejections surfaced by the MCP video submit path.
+# Unknown wording (including a different client version) stays ambiguous.
+DECLINED = {
+    "本项目剩余额度不足，请在「待我处理 → 云端额度」核对原预算，必要时由玩家追加。结束本项目本轮，继续其他独立项目。",
+    "云端委托未开启或已关闭。请玩家在「待我处理 → 云端额度」核对预授权，结束本项目本轮，不要换号申请。",
+    "项目自动预算停用或授权编号已变化。请核对原委托，不能另开额度。",
+    "当前在途任务已满，请等待已提交任务完成",
+    "视频联调额度已用完",
+    "视频服务商可用额度不足，已暂停派发",
+}
+
+
+def explicitly_declined(message):
+    return message in DECLINED or bool(re.fullmatch(
+        r"布丁点不足，本次需要 [0-9]+ 点|本项目剩余预算 [0-9]+ 点，本次需要 [0-9]+ 点。请先核对用量并调整项目总上限，未上传。",
+        message))
 
 
 def require(check, message):
@@ -141,7 +157,8 @@ def run(args, client):
         project, segment = row["project"], row["segment"]
         key = row.get("idempotency_key", "")
         prev = ledger.get(key)
-        if args.refresh and not prev:
+        declined = prev and prev["state"] == "declined" and not prev.get("id")
+        if args.refresh and (not prev or declined):
             continue
         if row.get("state") in SKIP and not prev:
             continue
@@ -162,6 +179,11 @@ def run(args, client):
                    project=project, segment=segment, input_sha256=row.get("input_sha256"))
         if prev:
             require(all(prev[k] == v for k, v in ref.items()), "订单与原计划不符，请先核对账本")
+        if declined:
+            if row.get("state") in SKIP:
+                continue
+            # Re-enter all material, price, authority, prior-claim and pilot checks.
+        elif prev:
             require(prev.get("id"), "接单结果待确认。先查原单，仅可沿用原编号和原参数恢复")
             if prev["state"] == "awaiting_review":
                 require(digest(prev["file"]) == prev["sha256"], "已下载原片有变化，请按原单核实")
@@ -209,8 +231,21 @@ def run(args, client):
                 paid["decision_id"] = row["decision_id"]
             if "role" in opts:
                 paid["why"] = row["review"]
-            mcp.event(log, **ref, state="dispatching")
-            ack = client.call("studio_video", action="body_submit" if "role" in opts else "submit", **paid)
+            action = "body_submit" if "role" in opts else "submit"
+            fingerprint = hashlib.sha256(json.dumps(
+                [action, delegated, paid], sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+            previous = ledger.get(ref["idempotency_key"])
+            if previous:
+                require(previous.get("request_sha256") == fingerprint,
+                        "未接单请求的参数或授权已变化，仅可按原编号和原参数恢复")
+            mcp.event(log, **ref, state="dispatching", request_sha256=fingerprint)
+            try:
+                ack = client.call("studio_video", action=action, **paid)
+            except RuntimeError as error:
+                if explicitly_declined(str(error)):
+                    mcp.event(log, **ref, state="declined", request_sha256=fingerprint)
+                # Only a subsequent explicit --run can retry. Never retry in this loop.
+                raise
             require(ack.get("id") and ack.get("project") == ref["project"] and ack.get("segment") == ref["segment"],
                     "接单状态未知，请先核对原单")
             ref["id"] = ack["id"]

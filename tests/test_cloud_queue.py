@@ -256,6 +256,94 @@ class QueueTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "待确认"): self.execute()
         self.assertEqual(self.client.calls.count("body_submit"), 1)
 
+    def test_preorder_denial_rechecks_original_authorization_and_request(self):
+        self.delegate()
+        attempts = []
+        original = self.client.call
+        refusals = iter([
+            "当前在途任务已满，请等待已提交任务完成",
+            "本项目剩余额度不足，请在「待我处理 → 云端额度」核对原预算，必要时由玩家追加。结束本项目本轮，继续其他独立项目。",
+            "云端委托未开启或已关闭。请玩家在「待我处理 → 云端额度」核对预授权，结束本项目本轮，不要换号申请。",
+            "布丁点不足，本次需要 1 点",
+        ])
+
+        def call(tool, **params):
+            if params.get("action") == "body_submit":
+                attempts.append(params)
+                message = next(refusals, None)
+                if message:
+                    raise RuntimeError(message)
+            return original(tool, **params)
+
+        self.client.call = call
+        log = self.args.plan.with_suffix(".cloud.jsonl")
+        for n in range(4):
+            with self.assertRaises(RuntimeError):
+                self.execute()
+            self.assertEqual(len(attempts), n + 1)
+            self.assertFalse(self.client.jobs)
+            self.assertEqual(cloud.read_log(log)["request-01"]["state"], "declined")
+        self.args.run, self.args.refresh, self.args.autopilot = False, True, False
+        self.client.calls.clear()
+        self.execute()
+        self.assertFalse(self.client.calls)
+
+        self.args.run, self.args.refresh, self.args.autopilot = True, False, True
+        self.grant["mode"] = "paused"
+        with self.assertRaisesRegex(ValueError, "授权未生效"):
+            self.execute()
+        self.grant["mode"] = "automatic"
+        self.client.signed = False
+        with self.assertRaisesRegex(ValueError, "试录"):
+            self.execute()
+        self.client.signed = True
+        self.data[0]["prompt"] = "changed"
+        with self.assertRaisesRegex(ValueError, "原编号和原参数"):
+            self.execute()
+        del self.data[0]["prompt"]
+        self.data[0]["idempotency_key"] = "another-key"
+        with self.assertRaisesRegex(ValueError, "订单被移除"):
+            self.execute()
+        self.data[0]["idempotency_key"] = "request-01"
+        self.assertEqual(len(attempts), 4)
+        self.execute()
+        self.assertEqual(attempts[:5], [attempts[0]] * 5)
+        self.assertEqual(len(self.client.jobs), 4)
+        self.assertEqual(self.grant["budget"]["remaining_credits"], 0)
+
+    def test_declined_refresh_still_collects_accepted_siblings(self):
+        original = self.client.call
+
+        def call(tool, **params):
+            if params.get("action") == "body_submit" and params["segment"] == "body:02":
+                raise RuntimeError("当前在途任务已满，请等待已提交任务完成")
+            return original(tool, **params)
+
+        self.client.call = call
+        with self.assertRaises(RuntimeError):
+            self.execute()
+        self.args.run, self.args.refresh = False, True
+        self.client.calls.clear()
+        self.execute()
+        self.assertEqual(set(self.client.calls), {"refresh", "download"})
+        self.assertEqual(len(self.client.jobs), 1)
+
+    def test_similar_but_uncertain_errors_are_not_declines(self):
+        original = self.client.call
+
+        def call(tool, **params):
+            result = original(tool, **params)
+            if params.get("action") == "body_submit":
+                raise RuntimeError("当前在途任务已满，请等待已提交任务完成，接单结果待确认")
+            return result
+
+        self.client.call = call
+        with self.assertRaises(RuntimeError):
+            self.execute()
+        with self.assertRaisesRegex(ValueError, "待确认"):
+            self.execute()
+        self.assertEqual(self.client.calls.count("body_submit"), 1)
+
     def test_disconnected_orders_recover_read_only(self):
         self.client.break_after_ack = True
         with self.assertRaises(TimeoutError): self.execute()
