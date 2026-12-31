@@ -102,14 +102,14 @@ DSH、DeepSeek 等上下文较短的助手每次只处理一件事。先列项�
 
 ### DSH 在 Windows 上没有命令行权限
 
-如果 pwsh 报 SetNamedSecurityInfoW 或需要额外批准，停止重复探测和请求提权。优先用已接入的 MCP。用 pudding_doctor 读取环境状态，用 studio_list_projects 和 studio_get_status 取项目，按品类查本机资料，角色演出用 studio_layers，界面和数字用 studio_interface，音效用 studio_sfx，文字字体用 dnf_font_inspect。让工具使用已配置的游戏路径，避免让模型展开环境变量。布丁云角色制作按[云端角色制作环境](hosts.md#云端角色制作环境)直接通过 MCP 检查、准备基础工具，不用 Shell。已有手工配置和本机显卡路径按各自要求核对。
+如果 pwsh 报 SetNamedSecurityInfoW 或需要额外批准，停止重复探测和请求提权。优先用已接入的 MCP。用 pudding_doctor 读取环境状态，用 studio_list_projects 和 studio_get_status 取项目，按品类查本机资料，角色演出用 studio_layers，界面和数字用 studio_interface，音效用 studio_sfx，文字字体用 dnf_font_inspect。让工具使用已配置的游戏路径，避免让模型展开环境变量。布丁云角色制作按[本地制作环境](hosts.md#本地制作环境)直接通过 MCP 检查、准备基础工具，不用 Shell。已有手工配置和本机显卡路径按各自要求核对。
 单帧觉醒立绘从取证到排版、封包见 [演出层](extras.md)。先查画布，再下单。每次请求只填该 action 接受的字段。云图结果见 [定妆与复核](art-review.md)。禁止把带签名的成图链接、密钥或令牌放入交接文档。
 
 旧版工具没有 `compact` 时，本地回片仍可用 `{"project":"项目编号","media_job_id":"提交回执的任务编号","wait_seconds":35}`。云单按对应工具的 `refresh` 或 `poll` 取状态。
 
 ## 生成运行时
 
-- 独立 EXE 能执行原版检索、回放、工程管理、语音对账和 IMG 封包。工艺中的像素处理、视频解码和生成需要相应运行时。云端角色优先用[托管工具](hosts.md#云端角色制作环境)。仅在需要本机录制时探测 ComfyUI。已有可用运行时直接沿用，避免覆盖。没有显卡可在 CPU 做取证、控制片、配音、封包与审核，动态生成可选获授权的云端或导入已有片。
+- 独立 EXE 能执行原版检索、回放、工程管理、语音对账和 IMG 封包。工艺中的像素处理、视频解码和生成需要相应运行时。云端角色优先用[托管工具](hosts.md#本地制作环境)。仅在需要本机录制时探测 ComfyUI。已有可用运行时直接沿用，避免覆盖。没有显卡可在 CPU 做取证、控制片、配音、封包与审核，动态生成可选获授权的云端或导入已有片。
 - 玩家选用手动配置的本机工艺环境时，助手按实际结果调用 `pudding runtime init --python <解释器绝对路径> --game <已确认的ImagePacks2>`。它将内置生产工具展开到用户数据目录，返回版本路径，保留已有目录，不装模型。studio_craft 的 check 返回 cpu_missing、h3_ready 和报告。本地 H3 不可用时仍可走 CPU 路径。
 - 以下仅用于诊断旧版手工环境。CPU 依赖按 check 返回的模块名核对。PIL 对应 Pillow，cv2 由 opencv-python-headless 或 opencv-python 提供，二者只选一个。已有可用的 cv2 就沿用，新建无窗口的 CPU 环境优先选择 opencv-python-headless。sklearn 对应 scikit-learn，其他常见模块为 numpy、scipy、av、psutil。优先使用已有可用的 64 位解释器。不要在布丁酱托管目录或系统解释器安装其他包。无法加载二进制模块时再实际 import 检查，不用只找得到包名作为成功证据。独立的帧表与图像演出编码主要使用 NumPy 和 Pillow。Buff 另需 av 和已获许可的本机 RAD 编码器，旧手工环境未配置托管媒体工具时，原有 ffmpeg 和 ffprobe 路径仍可用。
 - 已有可信工艺目录时在工坊的生成设置里选择含 新工艺.py 和 配置.json 的目录，以及 Python 可执行文件。核对配置中的游戏目录、工作区、ComfyUI、模型、端口与共享锁。本地录制还要检查 ComfyUI 的解释器和节点。不能从他人目录复制密钥或虚拟环境。用 `pudding runtime plan` 只演练本地模型部署。展示许可、磁盘量和下载计划，用户同意后才可由助手运行 `pudding runtime install --agree-model-license`。取证和 CPU 工序无需下载模型。

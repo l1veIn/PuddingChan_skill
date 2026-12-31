@@ -1,6 +1,6 @@
 # 三栏拼录与单栏回收
 
-`scripts/lanes.py` 是离线助手工具。由代理代跑，需要 Python 3.10+、PyAV、Pillow 和 NumPy，布丁云角色从 [云端角色制作环境](hosts.md#云端角色制作环境) 的 `studio_cloud_environment` 回执核对 `ready=true`，用 `root` 下的 `python.exe` 绝对路径执行。已有手工工艺沿用其解释器。工具不查价、不调用视频服务、不启动游戏。只有 `handoff` 和 `recover` 按明确目标写入工艺工作区。其他步骤将结果保存在全新输出目录。
+`scripts/lanes.py` 是离线助手工具。由代理代跑，需要 Python 3.10+、PyAV、Pillow 和 NumPy，布丁云角色从 [本地制作环境](hosts.md#本地制作环境) 的 `studio_cloud_environment` 回执核对 `ready=true`，用 `root` 下的 `python.exe` 绝对路径执行。已有手工工艺沿用其解释器。工具不查价、不调用视频服务、不启动游戏。只有 `handoff` 和 `recover` 按明确目标写入工艺工作区。其他步骤将结果保存在全新输出目录。
 
 ## 如何把可合并的单录变成拼录
 

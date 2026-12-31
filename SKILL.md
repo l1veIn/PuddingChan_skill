@@ -9,7 +9,7 @@ description: 在布丁酱工坊制作、修改、预览与验收 DNF 补丁，�
 
 ## 开始就做有用的事
 
-1. 查 `tools/list`、`pudding_doctor`，再用 `studio_list_projects` 查重。缺少 MCP 工具可用 `pudding call 工具名`，标准输入 UTF-8 JSON。首次环境准备见[宿主](references/hosts.md#云端角色制作环境)，卡住再看[排查](references/troubleshooting.md)。
+1. 查 `tools/list`、`pudding_doctor`，再用 `studio_list_projects` 查重。缺少 MCP 工具可用 `pudding call 工具名`，标准输入 UTF-8 JSON。首次环境准备见[宿主](references/hosts.md#本地制作环境)，卡住再看[排查](references/troubleshooting.md)。
 2. 用[本机原版](references/dnf-semantics.md)和[知识库](references/knowledge.md)核实职业、转职、资源路径与共享范围。只问会改变成品的缺项。已有参考图就用它判断造型。没说要公开时先交本地成品。
 3. 用 `studio_init_project` 传 id、name、job、patch_types，按需传 subclass、skills、reference_image、workflow_id。续作通过 `studio_get_status` 读当前项目、修订、缺口和在途任务，复用已验收素材。遇到 dnfmodel 工程先按[旧工程导入](references/import-legacy.md)只读识别并转入新目录。
 4. 读取项目的 [动态流程](references/workflows.md) 与 [模板](workflows.json)。制作工具会自动记录活动。仅为关键对照、外部完成的步骤补 `studio_step_event`，用当前 revision、step_id、唯一 event_id，附项目内真实文件。旧工程按快照续做。批量时各项目单独记账和恢复。

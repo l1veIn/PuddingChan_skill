@@ -21,7 +21,7 @@
 总览卡片和项目页眉共用参考图。优先选能清楚看到脸部的单人图，避免用拼版图当封面。已建项目没有登记参考图时，可把已获准的 PNG 参考图作为项目内的 `context/cover.png`，保留原建项记录。没有封面时尝试显示工坊留存的正面定妆图，再缺图就用默认背景。封面仅用于展示，不代表定妆已获确认。
 
 1. `studio_init_project` 后查 `studio_get_status`，核对项目 path 与游戏根分离。工坊可查看进度和产物，无需保持打开。旧项目见[导入与恢复](import-legacy.md)。
-2. 已选布丁云时先按[云端角色制作环境](hosts.md#云端角色制作环境)用 `studio_cloud_environment` 查状态，按需准备。随后运行 `studio_craft {"action":"check"}`，核对 CPU 工具。`h3_ready=false` 不阻塞云端制作，`install_plan` 只用于本机模型规划。以下操作都传 project 和 role。init 按真实 job_id 与帧数匹配制作模板，返回 art_dir 和 config_dir。status 可续查进展。职业别名、共享槽和演出目标不一致时停止检查该项。
+2. 已选布丁云时先按[本地制作环境](hosts.md#本地制作环境)用 `studio_cloud_environment` 查状态，按需准备。随后运行 `studio_craft {"action":"check"}`，核对 CPU 工具。`h3_ready=false` 不阻塞云端制作，`install_plan` 只用于本机模型规划。以下操作都传 project 和 role。init 按真实 job_id 与帧数匹配制作模板，返回 art_dir 和 config_dir。status 可续查进展。职业别名、共享槽和演出目标不一致时停止检查该项。
 3. `studio_craft design` 生成画布，已有画布用 `design_refs`。先做 [`design_plan` 和多款正面](art-review.md#分轮定妆)，再用[对话选款](hosts.md#等待玩家决定)核对入选图。按[云端定妆](art-review.md#云端定妆)补独立背面、`bind_design`、`quantize`，看完原图和落格再 `choose`，传整数 `candidate` 和目检依据 `why`。无需 Shell。获准本机绘制时在 `art_dir/定妆/清单.json` 记录识别点和材质，同编号保存 `候选_1_正面.png`、`候选_1_背面.png`，再从 `quantize` 继续。缺背面参考可按原图推断并标注。保留原稿和告警，格距异常见[单独复核](art-review.md#只有格距不准时)。不能靠改检测参数放行。
 4. 新角色先填六项英文描述再准备动作。用 `studio_craft describe`，见下方示例。已有角色先核对旧描述，逐段确认原职业模板中的服装、左右和动作信息。模板随客户端和职业不同而变化，REP 的动作证据优先。
 5. 先按 motion.md 生成和检查真实演出控制，保留重复、停留、远侧、翻转。已有角色模板用 prepare 加两位 segment 单独生成相应片段。新客户端返回的 `cloud_motion.path` 只用于在线控片（120 帧、5 秒）。本地使用完整 124 帧母片。检查错误提示，禁止从母片直接截尾凑时长。单录方形回片见 [单录取景](lanes.md)，原片未贴边时允许从同一份重取。检查动作关键姿态全貌、每次过肩、前后视、左右手、腿色和末势，截图与最终送入编码器的参考视频都要复查。需要背面的片段必须带背面图。没有深度资料时标记“未确认”，不要说已经分层。
@@ -103,7 +103,7 @@
 
 ## 布丁云单录
 
-适用于只有 MCP、无法运行脚本的助手，或已有本机原片且需要按本批授权转云端补一段。沿用当前角色和项目。先核对[云端角色制作环境](hosts.md#云端角色制作环境)，再查 `studio_get_status`、`studio_video_budget` 与视频订单，核实输入、账号、余额和限额。用 `studio_video` 的 `list` 明传 `project`，可进一步按 `segment` 筛选。分页按账号扫描，`scope.has_more` 为真时即使本页为空也用 `scope.next_offset` 继续查，`account_total` 是账号总数。没准备动作则先 `studio_craft prepare`。若 `cloud_motion.error` 非空，保留母片、核查原因并恢复后复验，不能绕过校验。不要因片段失败换项目或清账。云端和本机有各自的收费与执行约束。
+适用于只有 MCP、无法运行脚本的助手，或已有本机原片且需要按本批授权转云端补一段。沿用当前角色和项目。先核对[本地制作环境](hosts.md#本地制作环境)，再查 `studio_get_status`、`studio_video_budget` 与视频订单，核实输入、账号、余额和限额。用 `studio_video` 的 `list` 明传 `project`，可进一步按 `segment` 筛选。分页按账号扫描，`scope.has_more` 为真时即使本页为空也用 `scope.next_offset` 继续查，`account_total` 是账号总数。没准备动作则先 `studio_craft prepare`。若 `cloud_motion.error` 非空，保留母片、核查原因并恢复后复验，不能绕过校验。不要因片段失败换项目或清账。云端和本机有各自的收费与执行约束。
 
 1. `studio_video` 传 `{"action":"body_inspect","project":"my_patch","role":"Hero01","segment":"body:04","stage":"02_pilot"}`。段号按实际，正式本体用 `03_body`。本机自动读取前后定妆、动作与提示词。核对 `ready`、`prompt`、`targets`、`references`、`credits` 和 `input_sha256`。超长时只会将匹配的模板语句缩写，必须核对定妆、动作、握点、远近腿与末势。仍超限时显式传精简过的 `prompt` 再检查。参考片为 120 帧 5 秒，回片另行解码。不得把客户或服务密钥作为参数。
 2. 在原授权范围内复用 `decision_id`。保留上一步参数改为 `body_submit`，附 `why`、`expected_user_id`、原 `input_sha256`、`upload_approved:true`、`spend_approved:true`、本单报价 `max_credits` 和固定唯一 `idempotency_key`。提交前记下编号。中断先查列表，仅用原单号与原参数恢复。补录另查[同段重录限制](video.md#同段重录限制)。
