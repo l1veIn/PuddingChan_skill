@@ -23,6 +23,9 @@ IN_FLIGHT = {"queued", "submitting", "running"}
 # Only exact pre-order rejections surfaced by the MCP video submit path.
 # Unknown wording (including a different client version) stays ambiguous.
 DECLINED = {
+    "本次委托剩余可用点数不足，先复用已有素材或继续其他项目。充值后如需继续，请本人在「算力钱包 → 原项目续用余额」确认。",
+    "本项目剩余额度不足，请核对原云端额度。暂停花点，先复用已有素材或继续其他独立项目。",
+    "云端委托未开启或已关闭。请玩家在布丁酱创作设置中核对云端权限和原项目，勿换号申请。",
     "本项目剩余额度不足，请在「待我处理 → 云端额度」核对原预算，必要时由玩家追加。结束本项目本轮，继续其他独立项目。",
     "云端委托未开启或已关闭。请玩家在「待我处理 → 云端额度」核对预授权，结束本项目本轮，不要换号申请。",
     "项目自动预算停用或授权编号已变化。请核对原委托，不能另开额度。",
@@ -34,7 +37,7 @@ DECLINED = {
 
 def explicitly_declined(message):
     return message in DECLINED or bool(re.fullmatch(
-        r"布丁点不足，本次需要 [0-9]+ 点|本项目剩余预算 [0-9]+ 点，本次需要 [0-9]+ 点。请先核对用量并调整项目总上限，未上传。",
+        r"布丁点不足，本次需要 [0-9]+ 点|本项目剩余预算 [0-9]+ 点，本次需要 [0-9]+ 点。(?:请先核对用量并调整项目总上限，未上传。|请先复用已有素材。充值后如需继续，请本人在「算力钱包 → 原项目续用余额」确认，未上传。)",
         message))
 
 
@@ -123,15 +126,19 @@ def check_delegation(client, ref, decision_id, quote):
     decision = receipt.get("decision") or {}
     auth = receipt.get("authorization") or {}
     budget = receipt.get("budget") or {}
+    # The receipt's mode governs design selection. The client reports an
+    # active manual grant only for a confirmed cloud mandate. Older clients
+    # report active=False in manual mode and may omit enabled altogether.
     require(receipt.get("project") == ref["project"] and receipt.get("id") == decision_id
             and receipt.get("kind") == "authorize" and receipt.get("status") == "resolved"
-            and receipt.get("mode") == "automatic" and decision.get("action") == "grant"
+            and receipt.get("mode") in ("automatic", "manual") and decision.get("action") == "grant"
             and decision.get("source") == "delegated" and auth.get("operation") == "project_budget"
-            and auth.get("account") == str(ref["expected_user_id"]) and budget.get("active") is True,
-            "本项目自动授权未生效、已暂停或账号不符。保留原计划，请核对待我处理")
+            and auth.get("account") == str(ref["expected_user_id"]) and budget.get("active") is True
+            and budget.get("enabled", True) is True,
+            "本项目云端授权未生效、已暂停或账号不符。保留原计划，请核对云端权限")
     remaining = budget.get("remaining_credits")
     require(type(remaining) is int and remaining >= quote,
-            "本项目剩余额度不足或待核对。仅暂停本项目，勿重复申请，请玩家查看云端额度")
+            "本项目剩余额度不足或待核对。仅暂停本项目，勿重复申请，请玩家在算力钱包核对原项目用点情况")
 
 
 def run(args, client):
@@ -282,7 +289,7 @@ def main():
     parser.add_argument("--upload-consent", action="store_true")
     parser.add_argument("--spend-consent", action="store_true")
     parser.add_argument("--autopilot", action="store_true",
-                        help="核对单项目已有的自动额度。不会开通或追加额度")
+                        help="核对单项目已有的云端授权，支持手选定妆及自动模式。不会开通或追加额度")
     parser.add_argument("--window", type=int, default=1)
     parser.add_argument("--limit", type=int)
     parser.add_argument("--timeout", type=int, default=7200)

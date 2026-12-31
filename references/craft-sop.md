@@ -4,13 +4,13 @@
 
 ## 明确作品
 
-普通独立角色按[开工、选款、终验](../SKILL.md#给玩家的三句话)安排。开工一次核清职业、造型、制作范围、参考及允许的派生用途、渠道和预算。核对已有定妆和授权后再做缺项。助手在委托范围内负责同款背面、衣料修整、试录、挑帧和四组技术质检。退回时按批注复查原片与相邻帧，先复取、再补录。
+普通独立角色从已给参考、目标职业、制作范围和本次委托开始。已明确的选择不重复询问。涉及上传或花点先核[项目授权](hosts.md#项目预算)。玩家默认在对话中选正面，明确允许代选时交助手处理。受托助手负责同款背面、衣料修整、试录、挑帧、四组小样和全套质检。
 
 优先看玩家提供的参考和目标服装，混用不同皮肤会导致整套返工。选角以玩家偏好、辨识度、美术表现和游戏原尺寸可读性为先，用握法、剪影和招牌动作评估穿帮风险。多角色先做默认可并装组合。每个共用槽只放一个默认外观，同槽的高人气替换款独立打包，并注明会影响哪些职业。不要为了等量凑数重复人物。真人或梗角色先听玩家提供的原声、确认经典服装，区分梗来源和实际录音。
 
 ## 取证与立项
 
-以下工具名同时适用于 MCP 和 CLI 的 call 子命令。项目字段 project 后续固定；role 是本地工艺工作区中的唯一角色目录名，可用中英文、数字、下划线，换装或重做定妆时另起版本。保留作品表、定妆 SHA-256、原图来源、动作索引和原始时长。例子里的变量由助手用实际查询值替换。
+以下工具名同时适用于 MCP 和 CLI 的 call 子命令。项目字段 project 后续固定。role 是本地工艺工作区中的唯一角色目录名，可用中英文、数字、下划线，换装或重做定妆时另起版本。保留作品表、定妆 SHA-256、原图来源、动作索引和原始时长。例子里的变量由助手用实际查询值替换。
 
 ```json
 {"id":"hero_v01","job":"从本机查询的职业","subclass":"转职","name":"角色与服装","patch_types":["character"],"reference_image":"参考图绝对路径"}
@@ -20,16 +20,16 @@
 
 总览卡片和项目页眉共用参考图。优先选能清楚看到脸部的单人图，避免用拼版图当封面。已建项目没有登记参考图时，可把已获准的 PNG 参考图作为项目内的 `context/cover.png`，保留原建项记录。没有封面时尝试显示工坊留存的正面定妆图，再缺图就用默认背景。封面仅用于展示，不代表定妆已获确认。
 
-1. studio_init_project 完成后立即查 studio_get_status。确认工坊的 path 和游戏根分离。玩家可在布丁酱工坊的项目总览选中该项目，进入详情查看进度与产物。跨代迁移优先用 [旧工程导入](import-legacy.md)。studio_sync_dnfmodel 只用于同步已绑定项目，输入 project、dnfmodel_root、dnfmodel_id。它同步现有证据，空目录不能作为全套。
+1. `studio_init_project` 后查 `studio_get_status`，核对项目 path 与游戏根分离。工坊可查看进度和产物，无需保持打开。旧项目见[导入与恢复](import-legacy.md)。
 2. 已选布丁云时先按[云端角色制作环境](hosts.md#云端角色制作环境)用 `studio_cloud_environment` 查状态，按需准备。随后运行 `studio_craft {"action":"check"}`，核对 CPU 工具。`h3_ready=false` 不阻塞云端制作，`install_plan` 只用于本机模型规划。以下操作都传 project 和 role。init 按真实 job_id 与帧数匹配制作模板，返回 art_dir 和 config_dir。status 可续查进展。职业别名、共享槽和演出目标不一致时停止检查该项。
-3. 只用 MCP 时，照 [云端定妆](art-review.md#云端定妆) 完成 `studio_craft design` → [四款正面与偏好迭代](art-review.md#分轮定妆) → 选定正面后，`studio_generate_image` 再取匹配的独立背面竖图 → `studio_craft bind_design` → `quantize` → 目检选款 → `choose`。已有画布只用 `design_refs` 复取。工具负责将模板复制入工程、将成图关联到工艺候选，不要求 Shell 或手写定妆 JSON。已获准的本机绘图路线仍可在 art_dir/定妆/清单.json 记录识别点和材质，按同编号存放 候选_1_正面.png、候选_1_背面.png，再从 quantize 继续。缺后视图可根据已有素材推断并标注。保留原稿和每轮告警，格距偏差参考 [原尺寸复核](art-review.md#只有格距不准时)。硬线失败只能隔离测试，不能靠改检测参数放行，已录片如需换定妆另开版本。choose 传整数 candidate 和具体 why。
+3. `studio_craft design` 生成画布，已有画布用 `design_refs`。先做 [`design_plan` 和多款正面](art-review.md#分轮定妆)，再用[对话选款](hosts.md#等待玩家决定)核对入选图。按[云端定妆](art-review.md#云端定妆)补独立背面、`bind_design`、`quantize`，看完原图和落格再 `choose`，传整数 `candidate` 和目检依据 `why`。无需 Shell。获准本机绘制时在 `art_dir/定妆/清单.json` 记录识别点和材质，同编号保存 `候选_1_正面.png`、`候选_1_背面.png`，再从 `quantize` 继续。缺背面参考可按原图推断并标注。保留原稿和告警，格距异常见[单独复核](art-review.md#只有格距不准时)。不能靠改检测参数放行。
 4. 新角色先填六项英文描述再准备动作。用 `studio_craft describe`，见下方示例。已有角色先核对旧描述，逐段确认原职业模板中的服装、左右和动作信息。模板随客户端和职业不同而变化，REP 的动作证据优先。
 5. 先按 motion.md 生成和检查真实演出控制，保留重复、停留、远侧、翻转。已有角色模板用 prepare 加两位 segment 单独生成相应片段。新客户端返回的 `cloud_motion.path` 只用于在线控片（120 帧、5 秒）。本地使用完整 124 帧母片。检查错误提示，禁止从母片直接截尾凑时长。单录方形回片见 [单录取景](lanes.md)，原片未贴边时允许从同一份重取。检查动作关键姿态全貌、每次过肩、前后视、左右手、腿色和末势，截图与最终送入编码器的参考视频都要复查。需要背面的片段必须带背面图。没有深度资料时标记“未确认”，不要说已经分层。
-6. 按 video.md 提交。回片先逐条验容器、宽高、解码帧数、时基与素材指纹。studio_craft 的 land 要带 segment 和整数 seed，输出候选图，核对审图与原片。select 用同样参数和 why 绑定经目检的段。部分复取先记录逐帧映射，完整选段不能覆盖已冻结的局部格。
+6. 依据[复用与选段](video.md#先复用再选单录或三栏)安排本机单录、[布丁云单录](#布丁云单录)或[拼录](lanes.md)。核对回片容器、宽高、解码帧数、时基与素材指纹。`studio_craft land` 传 `segment` 和整数 `seed`。对照原片和时序图后，`select` 用同一参数及 `why` 记录合格段。保留逐帧映射，不覆盖已通过的局部格。
 7. compose 带 partial=true 仅做小样，boards 输出总图、脸和武器。gif 带 partial=true 可输出标有“试跑”的前景对照 GIF。先试走路与一个最难动作，再将休闲待机、战斗待机、走路、奔跑各叠原装备连播至少两轮。逐组看身份、换脚、握点、前景遮挡和首尾，另看转身与武器挡手的连续镜头。留本版对照和具体帧位，按[技术复核](hosts.md#复核与全自动)办完 `02_pilot`，单次录制不能代替四组。全套委托通过后继续，要求先看小样则停在这里。
-8. 扩展顺序为通用移动和跳跃、攻击、重心改变、倒地、翻转、变装。每次只填缺失格。正式 compose 不带 partial；原版 LINK 依靠实测映射沿用。若真实分段重合先决定哪个来源是主帧。清点原版总帧数、确切空白、链接和实际画稿，不用填充静止图凑数。
-9. boards 后逐张查看，grip 扫描全部可切装备。随后运行 studio_craft 的 front_scan，不传 frames。从原版全画布对比每件装备和身体的连通性，查没有握点标记的文件格、整段刀身分离和细小柄端缺口。按 missing 补齐缺格，按 review_frames 逐武器查看，保留前后证据。零握点异常不等于没有分离，爪尖、特效摆件等提示需目检。改帧后重跑。对握点边缘、前后遮挡和 front_flagged 涉及的格，使用 studio_craft 的 front，传绝对文件格号数组 frames（每批最多 24 格）。逐武器打开原版、基础版、前景版三联图。报告中的 uncovered、covered_error、expected、handle_extra 分别是漏挡、误挡、应挡和握柄附近额外遮盖候选像素。按手指和原版前后关系判断，不能只追求数值归零。逐一复核 flagged、manual、双手、装备边缘和原版看不到握点的帧。修改后重做相关审图和握点。确认全部后才能调用 reviewed，带 seen 数组（依次为“总图”“脸”“武器”）和具体 why。任何新修订都会使旧签收失效。
-10. pack 执行工艺工具的审图门禁、前景检查、候选封包和回读。返回 images.body_img 与 images.front_img 后用 studio_build_npk 指向该项目真实输入，核验新 EXE 输出。verify、gif、preview 分别处理工艺封包的回读、对比图、预览页。两条链的文件不同，分别保留验收结果。检查目标前景、觉醒、Buff、语音和所有附加项后再完成交付。
+8. 扩展顺序为通用移动和跳跃、攻击、重心改变、倒地、翻转、变装。每次只填缺失格。正式 compose 不带 partial。原版 LINK 依靠实测映射沿用。若真实分段重合先决定哪个来源是主帧。清点原版总帧数、确切空白、链接和实际画稿，不用填充静止图凑数。
+9. boards 后逐张查看，grip 扫描全部可切装备。随后运行 studio_craft 的 front_scan，不传 frames。从原版全画布对比每件装备和身体的连通性，查没有握点标记的文件格、整段刀身分离和细小柄端缺口。按 missing 补齐缺格，按 review_frames 逐武器查看，保留前后证据。**在技术验收前处理遮挡**，避免封包时才返修。detached_frames 查手与装备分离，exposure_frames 查武器从身体或衣料穿出。看过三联图、确认属于漏挡后，用 suggested_front_frames 对照原登记，保留原有帧和排除项，只在本项目 config_dir 的 角色.json 更新「前景层 → 帧」整数数组。原值为“握着的”时必须保留其展开的所有原帧。重做 compose、boards、grip、front_scan 和受影响的 front，核对 uncovered、covered_error 及相邻格，再登记本次检查。不要把漏挡加进豁免。旧版缺少这些字段时，按封包报告的具体帧号补查。零握点异常不等于没有分离，爪尖、特效摆件等提示需目检。改帧后重跑。对握点边缘、前后遮挡和 front_flagged 涉及的格，使用 studio_craft 的 front，传绝对文件格号数组 frames（每批最多 24 格）。逐武器打开原版、基础版、前景版三联图。报告中的 uncovered、covered_error、expected、handle_extra 分别是漏挡、误挡、应挡和握柄附近额外遮盖候选像素。按手指和原版前后关系判断，不能只追求数值归零。逐一复核 flagged、manual、双手、装备边缘和原版看不到握点的帧。修改后重做相关审图和握点。确认全部后才能调用 reviewed，带 seen 数组（依次为“总图”“脸”“武器”）和具体 why。任何新修订都会使旧签收失效。
+10. 按[受托复核](hosts.md#复核与全自动)实审 `04_qc`。通过后核对 `03_body`，用 `studio_craft pack` 取得 `images.body_img` 和 `images.front_img`，按[独立角色交付](delivery.md#独立角色交付)调用 `studio_build_npk`。另用 `verify`、`gif`、`preview` 核对工艺封包、对比图和预览页，两条链分别留存。
 
 ## MCP 填写角色描述
 
@@ -99,18 +99,13 @@
 
 每个阶段只向玩家展示一个可直接打开的页面或对比图，列清做了什么、为什么、还缺什么以及能否交付。每批保留 start、end、耗时、重试、选帧来源、修订和异常。预览时序、真实 REP 时序、游戏实测明确区分。
 
-## 无显卡接手已有回片
-
-1. 在新工程先按目标职业重新勘测、核定定妆并用 `studio_craft prepare` 做本段的动作表和控制片。使用工具实际返回的 art_dir。用 `dnf_motion_control` 另做的实录参考可供研究演出，但即便段号、帧数、时长、停姿窗相同，裁窗、原点和取样区间也可能不同。不要交叉替换两套控制视频、落格表或坐标。
-2. 本机已有匹配的外部原片时，核授权，用托管 PyAV 或原有手工环境的 ffprobe 核对解码、时基、帧数和画面大小。目检正背定妆、朝向、每个停姿及首尾。确认拍摄任务的实际控制片与本次窗口一致，缺旧提示词或旧任务摘要的如实记为来源部分未知。无法对齐时先另案复核。不能伪造已有订单、缓存或输入摘要。
-3. 助手将原片复制到 `art_dir/录像/<两位段号>_s<数字种子>.mp4`，旧件不同则换未用编号并留对照。只复制视频，核对原件与副本 SHA-256。不要复制旧工程的配置、条件缓存、选用清单或指纹。调用 `studio_craft`，传 project、role、action=land、segment、seed、recording_sha256 和 why。返回的原片 SHA-256 和阶段回执均应等于实测值，输入任务 input_sha256 与原片散列分开处理。旧版未回传时自行留存证据，不能声称已由程序校验。
-4. 核完落格和原装备后选用。部分合成和 GIF 分别设置 partial=true，至少一组可见，常用组无画面时允许只出全动作试跑，检查当前 GIF 校验单实际列出的组数和读回帧，不能拿上次的常用组当成本次产物。如缺动作、只有局部试跑、或首尾尚未复查，不签收全套。
+无显卡接续原片见[已有回片](troubleshooting.md#无显卡接手已有回片)。
 
 ## 布丁云单录
 
 适用于只有 MCP、无法运行脚本的助手，或已有本机原片且需要按本批授权转云端补一段。沿用当前角色和项目。先核对[云端角色制作环境](hosts.md#云端角色制作环境)，再查 `studio_get_status`、`studio_video_budget` 与视频订单，核实输入、账号、余额和限额。用 `studio_video` 的 `list` 明传 `project`，可进一步按 `segment` 筛选。分页按账号扫描，`scope.has_more` 为真时即使本页为空也用 `scope.next_offset` 继续查，`account_total` 是账号总数。没准备动作则先 `studio_craft prepare`。若 `cloud_motion.error` 非空，保留母片、核查原因并恢复后复验，不能绕过校验。不要因片段失败换项目或清账。云端和本机有各自的收费与执行约束。
 
 1. `studio_video` 传 `{"action":"body_inspect","project":"my_patch","role":"Hero01","segment":"body:04","stage":"02_pilot"}`。段号按实际，正式本体用 `03_body`。本机自动读取前后定妆、动作与提示词。核对 `ready`、`prompt`、`targets`、`references`、`credits` 和 `input_sha256`。超长时只会将匹配的模板语句缩写，必须核对定妆、动作、握点、远近腿与末势。仍超限时显式传精简过的 `prompt` 再检查。参考片为 120 帧 5 秒，回片另行解码。不得把客户或服务密钥作为参数。
-2. 优先复用有效项目预算的 decision_id 和单次实时价格。仅在授权覆盖上传与费用时，沿用上一步参数改为 `body_submit`。带 `why` 解释原片或素材依据、`expected_user_id`、原 `input_sha256`、`upload_approved:true`、`spend_approved:true`、本单 `max_credits` 和固定唯一 `idempotency_key`。先记这个编号，发生连接中断只能查列表并以相同编号原参数恢复。禁止换编号补发未决订单。用户已同意限额不等于每段都要花点。
+2. 在原授权范围内复用 `decision_id`。保留上一步参数改为 `body_submit`，附 `why`、`expected_user_id`、原 `input_sha256`、`upload_approved:true`、`spend_approved:true`、本单报价 `max_credits` 和固定唯一 `idempotency_key`。提交前记下编号。中断先查列表，仅用原单号与原参数恢复。补录另查[同段重录限制](video.md#同段重录限制)。
 3. 拿到 id 后用 `studio_get_status` 传 `project`、`compact:true`、`cloud_video_id`，后续带上 cursor 与 wait_seconds 等待。任务成功后用 `studio_video` 传 `{"action":"body_take","id":"订单编号","project":"my_patch","role":"Hero01","segment":"body:04","stage":"02_pilot","seed":901}`，seed 仅为本机未使用的录像编号。它只查原单、下载、校验及还原画布，保留原片。若 `hold` 查原片与报告，禁止强行登记或自动再付费。若成功先读 `poses`，检查姿势与末帧，按 `next` 原样调用 `studio_craft` 落格。原片下载成功或工坊登记不代表选用。 核对全片前景与 fit、offset、report。先平移裁窗保持原比例，确实装不下时才缩放保全。依据最后有效停姿及选帧范围核对 ignored_tail，末势未结束不可忽略，原片和有效取帧窗必须保留。
 4. 看落格返回的审图与时序图，对每处重点格解释正背、换腿、伸手和握点。先在真实停姿中复取，不能用单帧重绘、镜像或拼贴补齐。到达预算时停止提交，交接余额与待查原片。三栏订单继续按 [逐栏复核](lanes.md) 的独立拆栏步骤办理。

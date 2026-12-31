@@ -1,4 +1,13 @@
-# 完整度、回读和分发
+# 工坊验收与交付
+
+## 独立角色交付
+
+普通角色只交本体与前景。已受托完整制作时，技术复核和离线交付由助手完成。仅预览或约定亲审时尊重停点。复合项目按[附件合并](#在角色工程中合并已核实的附件)另查。
+
+1. 查 `studio_get_status` 的 `02_pilot`、全套帧数、`grip_checked`、`grip_invalid` 和 `kit_audit`。检查全套图板、装备、疑点格和前景后用 `studio_craft reviewed` 记录实际看过的总图、脸和武器，确认本次 `kit_audit.ready=true`。缺报告先补检，旧签名不能复用。
+2. 按[技术复核](hosts.md#复核与全自动)提交 `04_qc` 的当版对照图和证据，记录实际审阅者、委托依据与观察。回读阶段 `done` 和 `qc_approved_signature`，核对 `03_body` 已随本版终稿完成。无需让玩家点通过。
+3. 用 `studio_craft pack` 取 `images.body_img`、`images.front_img`，将两者原样传给 `studio_build_npk` 的 `body_img`、`front_img`。核对 `offline_readback=true`、`studio_stages_complete=true`、`front_entries>0`、图层摘要、`bundle.directory`、`bundle.files` 和 `validation` 指向的实际报告。`studio_stages_complete=false` 仅为测试包。
+4. 合格的独立角色自动完成 `07_deliver`，回读 `done` 即可。`offline_readback` 是程序对照记录。不得把离线检查写成实机验收，不重复提交审批。若有实际退回，按原意见复审。交付可打开的对比图和本次成品，注明未安装、未发布。只有旧母包见[恢复预演](troubleshooting.md#旧角色只有母包)。
 
 ## 记录与审核
 
@@ -27,14 +36,14 @@
 | `["skill_fx"]`、`["awakening"]` 或既有 `["fx"]` | 每个演出 NPK 和对应 reference_audit.json，附图层对照 | 传 project、非空 effects |
 | `["skill_fx","buff"]` 或反序 | 两类所有文件和同批回读报告，附转职对照 | 传 project、非空 effects 和非空 buffs |
 
-1. 从 [演出制作](extras.md#独立-buff-动画) 的回读结果核对 `project`、职业、转职及原件指纹。调用 `studio_attach`，传 project、`kind="performance"`、本次 report 和 why。多次制作可有多份报告。确认 01 已完成、02 和 03 已跳过、04 无待核实的本体检查、06 已跳过。用 `studio_checkpoint` 的 raise 将同一轮所有有效证据一次提交到 05_skills_fx，等真实签收。
+1. 从 [演出制作](extras.md#独立-buff-动画) 的回读结果核对 `project`、职业、转职及原件指纹。调用 `studio_attach`，传 project、`kind="performance"`、本次 report 和 why。多次制作可有多份报告。确认 01 已完成、02 和 03 已跳过、04 无待核实的本体检查、06 已跳过。用 `studio_checkpoint` 的 raise 将同一轮所有有效证据一次提交到 05_skills_fx，由受托审阅者核对实物并提交复核结论。
 2. 从已签收版本的 bundle.components.json 逐项取 path、sha256，视频另带 target。按上表提交，不传 front 或 voice。路径相对当前工程。不得漏件、重复或混入已退回的修订。独立 Buff 的调用形状如下，示例路径和摘要均须用现场值替换。
 
 ```json
 {"project":"hero_buff","effects":[],"buffs":[{"path":"stages/05_skills_fx/layers_buff01/Video/Character/实际文件名.bk2","sha256":"已签收的成品摘要","target":"Video/Character/实际文件名.bk2"}]}
 ```
 
-3. 核对返回的 directory 和 files。合并两者得到工程内实际交付路径。纯 Buff 产物只应包含对应视频和校验记录，当前工具内部报告沿用 skill_fx 分类，公开登记选择 buff。用本次 `directory/validation.json` 及对应全部成品提交 07_deliver，等真实验收。签收后有修改就重新核对受影响的阶段。
+3. 核对返回的 directory 和 files。合并两者得到工程内实际交付路径。纯 Buff 产物只应包含对应视频和校验记录，当前工具内部报告沿用 skill_fx 分类，公开登记选择 buff。用本次 `directory/validation.json` 及对应全部成品提交 07_deliver，逐项核实后按[委托复核](hosts.md#复核与全自动)记录结果。通过后有修改就重新核对受影响的阶段。
 4. 觉醒工程优先使用 `["awakening"]`，新版独立交付为 awakening，早期回读单可能显示为 skill_fx，最终依旧按 `awakening` 和真实转职登记。旧版通过 `["skill_fx"]` 制作的觉醒只按实际用途登记。常规技能演出按 `fx` 登记。按用途分开出图像包，不能把含两类资源的包重复投稿。旧宿主未声明独立打包支持时，保留既有工程类型和已验证产物，核实同版 CLI 再继续。
 5. 独立语音按 [声音包流程](voice.md) 回读正式声音包和试听清单。独立武器按[分层验收](weapon-submission.md)。它们和界面、伤害数字分别用本品类的真实成品、媒体和报告送审。本节的演出合并命令不接收这些独立项目。
 
@@ -51,10 +60,6 @@
 凡本次有演出或语音附件，05、06 每次 raise 的 evidence 都必须包含本轮确实要合包的所有对应 NPK、BK2 和复核报告，勿将旧版成品混入签收证据。Buff 源路径须保留 Video/Character 子目录结构。只有 waiting_review 而无 open 检查点时表示待复核，仍需主动送审。最新证据留在 run/reviews，合包会核对签收过的文件集合和摘要。旧版审批没有独立凭据时复审一次。重新签收前再次打开实际产物。
 
 同一角色有两份演出 NPK 和一份 Buff 时，05 的同一轮证据至少包含这三个成品及各自报告。准备合包前，分别比对最新已批准检查点中 .npk、.bk2 的项目相对路径集合和本轮清单。05 对应 effects 加 buffs，06 对应 voice。只有报告不能代替文件。遇到差异先找漏选、陈旧版本和大小写，再决定改清单还是重新复核附件。无需重录已经通过的片段。
-
-独立角色的终稿只签收一次 04_qc，按[项目模式](hosts.md#复核与全自动)处理。签收后回读状态，核对全套目标和当前复核证据，已合成的 03_body 随之完成。用 studio_craft pack 取得本项目当前 body_img 和 front_img，调用 studio_build_npk。检查母包回读、bundle 和 validation.json，打开交付版本验证预演入口。合格独立角色自动完成 07_deliver，禁止再发通过请求。重复构建同内容沿用签收。改图后回到对应质检，不可借用旧签收或虚报完成。
-
-旧工程只有母包时先调用 studio_character_delivery，传 project 和 action=inspect。仅 can_bundle 为真时用 action=bundle 恢复离线预演，核对验证报告。无法验证来源时按 reason 补齐当前证据，不触碰游戏目录。
 
 合并角色本体与其他组件时，先由 `studio_build_npk` 回读当前项目的 FRONT 母包。确认 studio_stages_complete 为真，requires_bundle 为真时只是本体就绪。用 `studio_bundle` 合包后 07 仍待最后复核。核对本次验证清单、图像、声音和视频完整性后，在 07_deliver 的检查点选择本轮 validation.json 和全部交付文件。把附件和对应验收记录放在项目内，使用下列字段，路径均为项目内相对路径。助手从实际文件计算小写 SHA-256，切勿填示例值。
 
@@ -88,8 +93,7 @@
 
 这是 `studio_prepare_submission` 的输入范围。UI 和伤害数字按[界面工序](interface.md)从真实原件导出模板、绘制和封装。散件、光环、深渊按[独立图层封装](independent.md#独立图层封装)逐件核对，旧宿主缺相应类型可走成品导入。纯音效和文字字体不提交。
 
-独立武器、散件、光环、深渊、UI、数字、语音项目先验收启用的制作阶段，再登记候选。登记返回 `checkpoint_args` 时，核对本轮证据后以该对象调用 `studio_checkpoint` 发起 07，等真实签收后再向平台送审。资料有改动须重新核验。演出项目用上文的 bundle 报告和本次成品签收 07。角色项目仍用对应的 FRONT 或合并回读凭据。
-
+独立武器、散件、光环、深渊、UI、数字、语音项目先验收启用的制作阶段，再登记候选。登记返回 `checkpoint_args` 时，核对本轮证据后以该对象调用 `studio_checkpoint` 发起 07，由受托助手实审并回读。公开投稿仍需另有授权。资料有改动须重新核验。演出项目用上文的 bundle 报告和本次成品签收 07。角色项目仍用对应的 FRONT 或合并回读凭据。
 
 ### 从已复核产物登记作品
 

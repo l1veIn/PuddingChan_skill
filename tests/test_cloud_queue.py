@@ -154,6 +154,27 @@ class QueueTest(unittest.TestCase):
         self.assertEqual(len(self.client.jobs), 4)
         self.assertEqual(self.grant["budget"]["remaining_credits"], 0)
 
+    def test_player_design_choice_uses_existing_cloud_grant_per_order(self):
+        self.delegate(mode="manual", budget=dict(active=True, enabled=True, remaining_credits=4))
+        self.execute()
+        self.execute()
+        self.assertEqual(len(self.checks), 4)
+        self.assertEqual(len(self.client.jobs), 4)
+        self.assertEqual(self.grant["mode"], "manual")
+        self.assertEqual(self.grant["budget"]["remaining_credits"], 0)
+
+    def test_manual_choice_cannot_reactivate_legacy_or_disabled_grants(self):
+        self.delegate(mode="manual")
+        for budget in (dict(active=False), dict(active=True, enabled=False), dict(enabled=True)):
+            self.grant["budget"] = dict(budget, remaining_credits=4)
+            with self.assertRaisesRegex(ValueError, "授权未生效"):
+                self.execute()
+        self.grant["budget"] = dict(active=True, enabled=True, remaining_credits=4)
+        self.grant["decision"]["source"] = "desktop"
+        with self.assertRaisesRegex(ValueError, "授权未生效"):
+            self.execute()
+        self.assertFalse(self.client.jobs)
+
     def test_delegated_requires_same_project_account_and_receipt(self):
         self.delegate()
         for field, value in [("project", "other"), ("expected_user_id", 8), ("decision_id", "second")]:
@@ -166,7 +187,7 @@ class QueueTest(unittest.TestCase):
 
     def test_delegated_rejects_unknown_mode_lapsed_or_wrong_grant(self):
         self.delegate()
-        for field, value in [("project", "other"), ("mode", "paused"), ("status", "pending"),
+        for field, value in [("project", "other"), ("mode", "paused"), ("mode", "unknown"), ("status", "pending"),
                              ("decision", dict(action="grant", source="automatic")),
                              ("authorization", dict(operation="project_budget", account="3")),
                              ("budget", dict(active=False, remaining_credits=4))]:
@@ -343,6 +364,14 @@ class QueueTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "待确认"):
             self.execute()
         self.assertEqual(self.client.calls.count("body_submit"), 1)
+
+    def test_dialog_preorder_refusals_are_exact_matches_only(self):
+        for message in (
+            "本项目剩余额度不足，请核对原云端额度。暂停花点，先复用已有素材或继续其他独立项目。",
+            "云端委托未开启或已关闭。请玩家在布丁酱创作设置中核对云端权限和原项目，勿换号申请。",
+        ):
+            self.assertTrue(cloud.explicitly_declined(message))
+            self.assertFalse(cloud.explicitly_declined(message + "订单待核对"))
 
     def test_disconnected_orders_recover_read_only(self):
         self.client.break_after_ack = True

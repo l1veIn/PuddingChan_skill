@@ -32,7 +32,7 @@
    ```json
    {"project":"layout_load_v1","stage":"05_skills_fx","kind":"qc","status":"running","summary":"载入图已生成，待看四角与进度条","why":"进度条由另一层绘制，需要核对遮挡","artifacts":["stages/05_skills_fx/compare_load.png"]}
    ```
-2. `studio_checkpoint` 传 `action="raise"`、project、启用的 stage、title、prompt、evidence。evidence 只列本次供审查的项目相对路径。先处理已有待审项，等真实签收才推进。用 `studio_get_status` 确认进度。返修另存版本，标出变化后重新核验。
+2. 用 `studio_checkpoint` 传 `action="raise"`、project、实际启用的 stage、title、prompt 和本轮项目内相对路径 evidence。先核对已有检查点，按[受托复核](hosts.md#复核与全自动)记录真实审阅人、材料与结论。用 `studio_get_status` 回读，返修另存版本并重查。
 3. [登记作品](delivery.md#从已复核产物登记作品)只接收支持的类型。独立图层的封装、投稿登记、平台审核、目录可见、仅下载、预览和装卸分别核对。未经授权不安装、不上传。已做过正式 07 不重复挂起。
 
 ## 时装散件和光环
