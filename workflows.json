@@ -3,7 +3,7 @@
   "templates": [
     {
       "id": "character",
-      "version": 2,
+      "version": 3,
       "group": "人物与装备",
       "label": "角色外观",
       "example": "把女鬼剑换成白发红披风的剑客，穿黑色短靴",
@@ -78,7 +78,7 @@
     },
     {
       "id": "weapon",
-      "version": 1,
+      "version": 2,
       "group": "人物与装备",
       "label": "武器",
       "example": "把男鬼剑的这把巨剑换成青色火焰剑",
@@ -127,7 +127,7 @@
     },
     {
       "id": "piece",
-      "version": 1,
+      "version": 2,
       "group": "人物与装备",
       "label": "时装散件",
       "example": "只把女法师这件上衣换成蓝色短外套",
@@ -169,7 +169,7 @@
     },
     {
       "id": "aura",
-      "version": 1,
+      "version": 2,
       "group": "人物与装备",
       "label": "光环",
       "example": "把脚下的光环改成一圈缓缓转动的星星",
@@ -211,7 +211,7 @@
     },
     {
       "id": "awakening",
-      "version": 1,
+      "version": 2,
       "group": "演出与声音",
       "label": "觉醒演出",
       "example": "把驭剑士三觉的特写换成雪夜拔剑",
@@ -253,7 +253,7 @@
     },
     {
       "id": "buff",
-      "version": 1,
+      "version": 2,
       "group": "演出与声音",
       "label": "Buff 动画",
       "example": "给流浪武士施放五气朝元时加一段花瓣飘落的动画",
@@ -298,7 +298,7 @@
     },
     {
       "id": "skill_fx",
-      "version": 1,
+      "version": 2,
       "group": "演出与声音",
       "label": "技能特效",
       "example": "把冰结师千里冰封的冰晶换成六角雪花",
@@ -340,7 +340,7 @@
     },
     {
       "id": "voice",
-      "version": 1,
+      "version": 2,
       "group": "演出与声音",
       "label": "语音",
       "example": "用我录的台词替换狂战士施放崩山击时的喊声",
@@ -389,7 +389,7 @@
     },
     {
       "id": "sfx",
-      "version": 1,
+      "version": 2,
       "group": "演出与声音",
       "label": "技能音效",
       "example": "把剑魂拔刀斩的刀声换成清脆的金属声，保留喊声",
@@ -424,7 +424,7 @@
     },
     {
       "id": "ui_room",
-      "version": 1,
+      "version": 2,
       "group": "界面与掉落",
       "label": "界面与加载图",
       "example": "把加载背景换成雪山，给进度条留出位置",
@@ -466,7 +466,7 @@
     },
     {
       "id": "damage_font",
-      "version": 1,
+      "version": 2,
       "group": "界面与掉落",
       "label": "伤害数字",
       "example": "把暴击数字改成金色粗体，加上深色描边",
@@ -508,7 +508,7 @@
     },
     {
       "id": "abyss_drop",
-      "version": 1,
+      "version": 2,
       "group": "界面与掉落",
       "label": "深渊闪光",
       "example": "把掉落时的闪光换成一束紫色星光",
@@ -550,7 +550,7 @@
     },
     {
       "id": "font",
-      "version": 1,
+      "version": 2,
       "group": "界面与掉落",
       "label": "文字字体",
       "example": "检查这个字体能否显示聊天里的角色名和标点",

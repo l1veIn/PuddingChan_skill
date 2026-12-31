@@ -1,6 +1,6 @@
 {
   "name": "puddingchan-skill",
-  "version": "0.3.0-rc.12",
+  "version": "0.3.0-rc.13",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/l1veIn/PuddingChan_skill.git"
@@ -13,6 +13,12 @@
   "files": [
     "SKILL.md",
     "workflows.json",
+    "knowledge/buffs.json",
+    "knowledge/jobs.json",
+    "knowledge/motion_annotations.json",
+    "knowledge/budget_lanes.json",
+    "knowledge/theater_aliases.tsv",
+    "knowledge/version.json",
     "README.md",
     "LICENSE",
     "bin/pudding.cjs",

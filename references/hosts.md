@@ -13,14 +13,9 @@
 {"action":"request","project":"hero_v01","id":"look-r1","agent":"Codex","kind":"choice","title":"保留哪一套外观？","summary":"A 的袖口更清楚，B 的披风更接近参考图。建议 A。","artifacts":["stages/02_pilot/a.png","stages/02_pilot/b.png"],"options":[{"id":"a","label":"短袖口","artifact":"stages/02_pilot/a.png"},{"id":"b","label":"长披风","artifact":"stages/02_pilot/b.png"}],"recommendation":"a"}
 ```
 
-3. 请求直接返回终态时立即处理。仅单件、`manual`、玩家在线且下一步确需答复时，保持当前轮次对原 id 使用 `wait`。等待窗口结束仍为 pending，可在交互期间续等。夜间、多项目、`automatic` 或 `paused` 不逐项等人，按[批量制作与恢复](#批量制作与恢复)继续。新版自动或暂停模式可能立即返回 pending，禁止循环调用、重发请求或把超时当同意。
+3. 同轮拿到终态时立即按回执执行。遇到 pending 时，先说明需要决定的事项和可直接查看的成果，再指向「创作工坊 → 待我处理」。单件立即结束本轮，无需玩家盯着空转。例句「小样已经交到待我处理。选定后回这里说‘继续做这个项目’，我会读取你的选择。」批量委托只暂停受影响的一件，继续其他项目，最后汇总待办。未决、超时或暂停均不代表同意。
+4. 续做先用原项目、原 id 读一次，核实回执、材料和项目版本。宿主明确支持恢复时可自动接续，否则请玩家回原对话说继续。不要声称结束回合的助手一定会被唤醒。禁止反复 request、wait、长轮询、休眠、创建定时任务或模拟按键。旧版 wait 接口只为兼容已有客户端保留。正常录制和下载按各自的任务查询流程处理，排队时切勿重复扣点提交。
 
-```json
-{"action":"wait","project":"hero_v01","id":"look-r1","wait_seconds":35}
-```
-
-- MCP 单次最多等 40 秒，宿主超时应留余量。Codex、Gemini 等宿主能挂起前台命令时也可用 `pudding decision wait --project hero_v01 --id look-r1 --timeout 900`，把命令超时留得更长。在同一轮中读取 JSON 并接着工作。命令不驻留，用户无需发「继续」。CLI 的 `pudding call studio_decision` 同样支持上述 JSON。
-- 宿主被关闭、轮次结束或模型不可用时无法自行唤醒。重新接入先用 list、get 对照原待办、阶段签收和实际文件，再继续缺项。取消用 cancel。不要注册定时任务或向其他会话模拟输入。
 - 只有 resolved 才读取 decision。select 使用 selection 对应的候选，approve 核实原检查点已通过，reject 按 note 和 annotations 中的文件、画面坐标、帧或毫秒定位并返修，deny 停止相应操作。stale 或 cancelled 停止依赖步骤。改动证据后重新核对，使用新 id。玩家的批注仅作反馈，不能扩展执行权限。
 
 ### 宿主自检

@@ -1,0 +1,397 @@
+[
+  {
+    "job_id": "swordman_equipment",
+    "display": "男鬼剑",
+    "aliases": [
+      "狂战士",
+      "男鬼剑",
+      "鬼剑士(男)",
+      "红眼",
+      "剑魂",
+      "鬼泣",
+      "阿修罗",
+      "剑影",
+      "swordman"
+    ],
+    "class_dir": "swordman",
+    "equipment": "equipment",
+    "body_prefix": "sm_body",
+    "carrier_prefix": "sm_coat",
+    "replay_folder": "Swordman",
+    "sound_folder": "swordman",
+    "shared": [
+      "黑暗武士"
+    ]
+  },
+  {
+    "job_id": "swordman_atequipment",
+    "display": "女鬼剑",
+    "aliases": [
+      "驭剑士",
+      "契魔者",
+      "暗殿骑士",
+      "流浪武士",
+      "刃影",
+      "女鬼剑",
+      "鬼剑士(女)",
+      "剑宗",
+      "暗帝",
+      "剑魔",
+      "剑帝",
+      "atswordman",
+      "fslayer"
+    ],
+    "class_dir": "swordman",
+    "equipment": "atequipment",
+    "body_prefix": "sg_body",
+    "carrier_prefix": "sg_coat",
+    "replay_folder": "AtSwordman",
+    "sound_folder": "swordman_f",
+    "shared": []
+  },
+  {
+    "job_id": "fighter_equipment",
+    "display": "女格斗家",
+    "aliases": [
+      "女格斗家",
+      "女格斗",
+      "格斗家(女)",
+      "气功",
+      "散打",
+      "街霸",
+      "柔道",
+      "fighter",
+      "ffighter",
+      "女散打",
+      "女气功",
+      "女气功师",
+      "女柔道",
+      "女街霸"
+    ],
+    "class_dir": "fighter",
+    "equipment": "equipment",
+    "body_prefix": "ft_body",
+    "carrier_prefix": "ft_coat",
+    "replay_folder": "Fighter",
+    "sound_folder": "fighter",
+    "shared": []
+  },
+  {
+    "job_id": "fighter_atequipment",
+    "display": "男格斗家",
+    "aliases": [
+      "男格斗家",
+      "男格斗",
+      "格斗家(男)",
+      "男气功",
+      "乌鸡",
+      "男街霸",
+      "男柔道",
+      "atfighter",
+      "男散打",
+      "男气功师"
+    ],
+    "class_dir": "fighter",
+    "equipment": "atequipment",
+    "body_prefix": "fm_body",
+    "carrier_prefix": "fm_coat",
+    "replay_folder": "ATFighter",
+    "sound_folder": "fighter_m",
+    "shared": []
+  },
+  {
+    "job_id": "gunner_equipment",
+    "display": "男神枪手",
+    "aliases": [
+      "男神枪手",
+      "男枪手",
+      "神枪手(男)",
+      "漫游",
+      "大枪",
+      "机械",
+      "弹药",
+      "合金战士",
+      "gunner"
+    ],
+    "class_dir": "gunner",
+    "equipment": "equipment",
+    "body_prefix": "gn_body",
+    "carrier_prefix": "gn_coat",
+    "replay_folder": "Gunner",
+    "sound_folder": "gunner",
+    "shared": []
+  },
+  {
+    "job_id": "gunner_atequipment",
+    "display": "女枪手",
+    "aliases": [
+      "女枪手",
+      "女神枪手",
+      "神枪手(女)",
+      "女漫游",
+      "女大枪",
+      "女机械",
+      "女弹药",
+      "协战师",
+      "atgunner",
+      "fgunner"
+    ],
+    "class_dir": "gunner",
+    "equipment": "atequipment",
+    "body_prefix": "gg_body",
+    "carrier_prefix": "gg_coat",
+    "replay_folder": "ATGunner",
+    "sound_folder": "gunner_f",
+    "shared": []
+  },
+  {
+    "job_id": "mage_equipment",
+    "display": "女法师",
+    "aliases": [
+      "元素师",
+      "召唤师",
+      "战斗法师",
+      "魔道学者",
+      "女法师",
+      "女魔法师",
+      "魔法师(女)",
+      "元素",
+      "召唤",
+      "战法",
+      "魔道",
+      "奶萝",
+      "小魔女",
+      "mage",
+      "fmage"
+    ],
+    "class_dir": "mage",
+    "equipment": "equipment",
+    "body_prefix": "mg_body",
+    "carrier_prefix": "mg_coat",
+    "replay_folder": "Mage",
+    "sound_folder": "wizard",
+    "shared": [
+      "缔造者"
+    ]
+  },
+  {
+    "job_id": "mage_atequipment",
+    "display": "男法师",
+    "aliases": [
+      "男法师",
+      "男魔法师",
+      "魔法师(男)",
+      "魔皇",
+      "冰结",
+      "血法",
+      "风法",
+      "次元",
+      "atmage"
+    ],
+    "class_dir": "mage",
+    "equipment": "atequipment",
+    "body_prefix": "mm_body",
+    "carrier_prefix": "mm_coat",
+    "replay_folder": "ATMage",
+    "sound_folder": "wizard_m",
+    "shared": []
+  },
+  {
+    "job_id": "priest_equipment",
+    "display": "男圣职者",
+    "aliases": [
+      "男圣职者",
+      "男圣职",
+      "奶爸",
+      "蓝拳",
+      "驱魔",
+      "复仇",
+      "priest"
+    ],
+    "class_dir": "priest",
+    "equipment": "equipment",
+    "body_prefix": "pr_body",
+    "carrier_prefix": "pr_coat",
+    "replay_folder": "Priest",
+    "sound_folder": "priest",
+    "shared": []
+  },
+  {
+    "job_id": "priest_atequipment",
+    "display": "女圣职者",
+    "aliases": [
+      "女圣职者",
+      "女圣职",
+      "奶妈",
+      "团长",
+      "巫女",
+      "四姨",
+      "女蓝拳",
+      "atpriest"
+    ],
+    "class_dir": "priest",
+    "equipment": "atequipment",
+    "body_prefix": "pg_body",
+    "carrier_prefix": "pg_coat",
+    "replay_folder": "ATPriest",
+    "sound_folder": "priest_f",
+    "shared": []
+  },
+  {
+    "job_id": "thief_equipment",
+    "display": "暗夜使者",
+    "aliases": [
+      "暗夜使者",
+      "暗夜",
+      "刺客",
+      "死灵",
+      "忍者",
+      "影舞者",
+      "thief"
+    ],
+    "class_dir": "thief",
+    "equipment": "equipment",
+    "body_prefix": "th_body",
+    "carrier_prefix": "th_coat",
+    "replay_folder": "Thief",
+    "sound_folder": "thief",
+    "shared": []
+  },
+  {
+    "job_id": "knight_equipment",
+    "display": "守护者",
+    "aliases": [
+      "守护者",
+      "精灵骑士",
+      "混沌魔灵",
+      "帕拉丁",
+      "龙骑士",
+      "knight"
+    ],
+    "class_dir": "knight",
+    "equipment": "equipment",
+    "body_prefix": "kn_body",
+    "carrier_prefix": "kn_coat",
+    "replay_folder": "Knight",
+    "sound_folder": "knight",
+    "shared": []
+  },
+  {
+    "job_id": "demoniclancer_equipment",
+    "display": "魔枪士",
+    "aliases": [
+      "魔枪士",
+      "魔枪",
+      "征战者",
+      "决战者",
+      "狩猎者",
+      "暗枪士",
+      "demoniclancer",
+      "demonic_lancer_equipment"
+    ],
+    "class_dir": "demoniclancer",
+    "equipment": "equipment",
+    "body_prefix": "dl_body",
+    "carrier_prefix": "dl_coat",
+    "replay_folder": "DemonicLancer",
+    "sound_folder": "demonic_lancer",
+    "shared": []
+  },
+  {
+    "job_id": "gunblader_equipment",
+    "display": "枪剑士",
+    "aliases": [
+      "枪剑士",
+      "枪剑",
+      "暗刃",
+      "特工",
+      "战线佣兵",
+      "源能专家",
+      "gunblader"
+    ],
+    "class_dir": "gunblader",
+    "equipment": "equipment",
+    "body_prefix": "gb_body",
+    "carrier_prefix": "gb_coat",
+    "replay_folder": "GunBlader",
+    "sound_folder": "gunblader",
+    "shared": []
+  },
+  {
+    "job_id": "archer_equipment",
+    "display": "弓箭手",
+    "aliases": [
+      "弓箭手",
+      "缪斯",
+      "旅人",
+      "猎人",
+      "妖护使",
+      "奇美拉",
+      "archer"
+    ],
+    "class_dir": "archer",
+    "equipment": "equipment",
+    "body_prefix": "ac_body",
+    "carrier_prefix": "ac_coat",
+    "replay_folder": "Archer",
+    "sound_folder": "archer",
+    "shared": []
+  },
+  {
+    "job_id": "imperialknight_equipment",
+    "display": "帝国骑士",
+    "aliases": [
+      "帝国骑士",
+      "imperialknight",
+      "imperial_knight_equipment",
+      "ik"
+    ],
+    "class_dir": "imperialknight",
+    "equipment": "equipment",
+    "body_prefix": "ik_body",
+    "carrier_prefix": "ik_coat",
+    "replay_folder": "ImperialKnight",
+    "sound_folder": "imperial_knight",
+    "shared": []
+  },
+  {
+    "job_id": "dsswordman_equipment",
+    "display": "黑暗武士",
+    "aliases": [
+      "黑暗武士",
+      "黑武",
+      "黑武士",
+      "darkswordman",
+      "darkknight",
+      "dsswordman"
+    ],
+    "class_dir": "swordman",
+    "equipment": "equipment",
+    "body_prefix": "sm_body",
+    "carrier_prefix": "sm_coat",
+    "replay_folder": "DSSwordman",
+    "sound_folder": "swordman",
+    "shared": [
+      "男鬼剑"
+    ]
+  },
+  {
+    "job_id": "creatormage_equipment",
+    "display": "缔造者",
+    "aliases": [
+      "缔造者",
+      "缔造",
+      "creator",
+      "creatormage"
+    ],
+    "class_dir": "mage",
+    "equipment": "equipment",
+    "body_prefix": "mg_body",
+    "carrier_prefix": "mg_coat",
+    "replay_folder": "CreatorMage",
+    "sound_folder": "wizard",
+    "shared": [
+      "女法师"
+    ]
+  }
+]
