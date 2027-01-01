@@ -7,7 +7,7 @@
 在原项目继续，不重建、清空记录或重发旧待办。遇到「已有预算记录」「请去工坊授权」时按以下顺序处理。
 
 1. 确认工具真已更新。用 `pudding_doctor` 的 `doctor.pudding_version` 核对当前 MCP 进程，用 `pudding --version --json` 核对 CLI，读实际加载的 Skill 的 `package.json`。0.3.3 起支持原地接续。体检还会返回 `runtime.running_version`（当前进程）和 `runtime.managed_version`（核实过的本机安装版本，未知时为空）。`runtime.reconnect_required` 为真时先保存进度，等当前操作完成，重启助手后重读 Skill。若仍连旧进程，等其手头任务完成后重启助手并重新核对。期间可用[同版 CLI](#三种入口)，保留原会话的项目 ID、选款和用户原话。
-2. 用 `studio_get_status`、`studio_decision triage` 核对进度，取回[在途单](#未决订单与额度)与已选图，按原项目和账号续作。
+2. 用 `studio_get_status`、`studio_decision triage` 核对进度，遇到 `refresh_grant` 用原 `decision_id` 调一次 `get` 同步钱包。取回[在途单](#未决订单与额度)与已选图，按原项目和账号续作。
 3. 按下表处理仍未解决的步骤。旧请求、提示音、撤销记录和一句「继续」都不代表新授权。缺许可只在聊天里问缺项，先推进不受影响的工作。
 
 | 原记录 | 处理 |
