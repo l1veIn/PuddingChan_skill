@@ -25,7 +25,7 @@
 
 ## 云端用点
 
-布丁云按[实时价格](video.md#布丁云计价)从钱包扣点。本人开启「允许助手使用布丁点」并同意本次素材上传和花点后，在原项目调用 `studio_enable_autopilot`，已有委托直接复用。
+布丁云按[实时价格](../../puddingchan-craft/references/video.md#布丁云计价)从钱包扣点。本人开启「允许助手使用布丁点」并同意本次素材上传和花点后，在原项目调用 `studio_enable_autopilot`，已有委托直接复用。
 
 ```json
 {"project":"hero_v01","cloud":true,"cloud_consent":true,"purpose":"用角色参考图、定妆图和控制片制作本体与动作","review_mode":"manual"}
@@ -42,7 +42,7 @@
 
 选款方式不影响技术复核。按实际委托范围，查看本次材料后登记自检。
 
-1. `02_pilot` 用四组当版带装连播和实际审图，按[动作工艺](craft-sop.md#取证与立项)记录身份、握点、遮挡、换脚及循环。`04_qc` 用全套图板、全武器握点和前景复核证据，按[独立角色交付](delivery.md#独立角色交付)检查指纹。需要其他类别时只复核项目已启用阶段。
+1. `02_pilot` 用四组当版带装连播和实际审图，按[动作工艺](../../puddingchan-craft/references/craft-sop.md#取证与立项)记录身份、握点、遮挡、换脚及循环。`04_qc` 用全套图板、全武器握点和前景复核证据，按[独立角色交付](delivery.md#独立角色交付)检查指纹。需要其他类别时只复核项目已启用阶段。
 2. 通过 `studio_checkpoint` 的 `raise` 提交项目内证据。已有 `open` 时先核对并复用。回读 `checkpoint.id` 和文件。受托助手实审后用原编号 `approve` 或 `reject`，填真实 `reviewer`、本次委托依据 `authorization` 和逐组观察 `note`。下例演示发现问题时如何退回。
 
 ```json
@@ -108,7 +108,7 @@
 1. 先查 `tools/list`。调用 `studio_cloud_environment {"action":"status"}`，只检查，不上传、不扣点。精简 MCP 没显示该工具时核对完整 MCP 或同版 CLI 的 `pudding runtime cloud-status`。若两者都没有，提示升级布丁酱并重新连接助手，不要让玩家手工装依赖。
 2. 读取 `ready`、`version`、`root`、`download_bytes`、`required_bytes`、`free_bytes` 和 `message`。已就绪直接复用。需要下载时，告诉玩家预计下载量、预留空间和保存位置。磁盘可用量未知不当作零，确实不足时提示清理该盘，不擅自移动或删除项目。项目保存位置与工具目录相互独立。
 3. 玩家明确委托使用布丁云制作角色后，缺工具由一名协调者调用 `studio_cloud_environment {"action":"prepare"}`，或使用同版 CLI `pudding runtime prepare-cloud`。两个入口选一个，不为每个项目重复准备或新建授权待办。布丁酱从国内镜像按需取回固定版本，核对哈希，隔离在应用数据目录。无需安装系统 Python、FFmpeg、ffprobe、本机 H3 或 ComfyUI。禁止使用 winget、pip、自行搜索下载源、改系统 PATH 或切换生成渠道。工具准备不授予上传、扣点、安装游戏补丁或投稿权限。
-4. 核实 `ready=true` 后运行 `studio_craft {"action":"check"}`，查看 `cpu_missing` 和实际报告。云端分支允许 `h3_ready=false`。图像处理、姿势匹配和复取用托管的 Python、Pillow、NumPy、SciPy、scikit-learn 等组件，以当前版本清单为准。PyAV 负责 H.264 编解码，逐片核对实际时长和帧数。辅助脚本 `scripts/lanes.py`、`scripts/cloud_queue.py`、`scripts/compare_native.py` 用回执 `root` 下的 `python.exe` 绝对路径启动，参数和路径分开传递，建议加 `-X utf8 -B`。文档中的 `python` 只是已核实解释器的简写。无 Shell 时沿用 [MCP 单录](craft-sop.md#布丁云单录)，在授权范围内按取景、返修风险和单价选择排期。
+4. 核实 `ready=true` 后运行 `studio_craft {"action":"check"}`，查看 `cpu_missing` 和实际报告。云端分支允许 `h3_ready=false`。图像处理、姿势匹配和复取用托管的 Python、Pillow、NumPy、SciPy、scikit-learn 等组件，以当前版本清单为准。PyAV 负责 H.264 编解码，逐片核对实际时长和帧数。辅助脚本 `scripts/lanes.py`、`scripts/cloud_queue.py`、`scripts/compare_native.py` 用回执 `root` 下的 `python.exe` 绝对路径启动，参数和路径分开传递，建议加 `-X utf8 -B`。文档中的 `python` 只是已核实解释器的简写。无 Shell 时沿用 [MCP 单录](../../puddingchan-craft/references/craft-sop.md#布丁云单录)，在授权范围内按取景、返修风险和单价选择排期。
 5. 下载中断或客户端切换后先重查 `status`，仍缺组件时通过原通道重试。有校验错误不能跳过。工具准备失败时保留已有项目、定妆、母片和订单，说明卡在哪一步。恢复后从原项目查在途和已完成任务，优先复用，不重发订单。缺组件或 H3 不可用不能作为重复付费的依据。
 
 独立 Buff、语音和其他品类按各自指南检查，不能把角色环境就绪当作这些品类的编码器可用。Buff 另需已获许可的本机 RAD 编码器，语音转码另需支持 libvorbis 的 FFmpeg。

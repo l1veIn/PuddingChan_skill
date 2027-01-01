@@ -1,6 +1,10 @@
 # 布丁酱 PuddingChan Skill
 
-把角色参考、游戏回放、动作制作、审核、语音与离线封包放进同一个工坊。面向 Windows 上的 Codex、DSH 与 Claude Code。
+面向 Windows 上的 Codex、DSH 与 Claude Code。两个入口共享一个 MCP 和一套世界知识。
+
+- [puddingchan](SKILL.md) 可单独安装。用自己的 Skill 创作，交付现成 NPK、IMG、OGG 或 BK2，按[作品指南](references/works.md)导入、查重、送审和管理合集。
+- [puddingchan-craft](craft/SKILL.md) 是可选的官方制作工艺。默认同时安装两者，原来“用布丁酱制作”的说法继续有效。
+- 从客户端配置助手，或用 `pudding skill install --platform-only` 仅安装平台。手动部署时平台目录省去 craft 子树，将所需的 craft 目录放到同级并命名为 puddingchan-craft。其他作者的 Skill 无需移动。
 
 ## 工具怎么配合
 
@@ -44,13 +48,13 @@
 
 ## 开始阅读
 
-- [制作入口](SKILL.md)　按需加载参考，避免把全职业资料塞进上下文。
+- [制作入口](craft/SKILL.md)　按需加载参考，避免把全职业资料塞进上下文。
 - [动态制作流程](references/workflows.md)　复用 [引导与工艺模板](workflows.json)，按实际素材安排本次步骤、挂载对照、局部返修。已有项目保留原计划。
 - [接入与部署](references/hosts.md)　从干净环境验证 CLI、MCP 和 CPU 运行时。
 - [从旧工程导入](references/import-legacy.md)　把 dnfmodel 或旧角色工作区的本体画稿复制为可编辑新项目，查看待复核与缺件。
-- [演出切分](references/motion.md)　从客户端的技能动作还原顺序，检查远近关系。
-- [工艺与审核](references/craft-sop.md)　定妆、试录、整套、前景和验收。
-- [并发录制](references/video.md)　安排线上订单、本地设备和复核者。
+- [演出切分](craft/references/motion.md)　从客户端的技能动作还原顺序，检查远近关系。
+- [工艺与审核](craft/references/craft-sop.md)　定妆、试录、整套、前景和验收。
+- [并发录制](craft/references/video.md)　安排线上订单、本地设备和复核者。
 - [觉醒与技能](references/extras.md)　查原卷帧表、逐层回读演出和独立 Buff。
 - [语音](references/voice.md)　按本机原始事件及真实音频文件核对。
 - [交付](references/delivery.md)　区分离线结果、实机确认和公开发布。

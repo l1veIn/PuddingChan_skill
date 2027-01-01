@@ -238,16 +238,33 @@ def inspection_summary(info):
     for code, entry in info.items():
         ap = entry["appearance"]
         blocked = entry["status"].endswith("hold")
-        note = "暂停选用" if blocked else "待人工复核"
-        if ap["blue_ticks"]:
-            note += " · 疑似整人串蓝"
-        elif ap["tint_ticks"]:
-            note += " · 核对蓝色衣饰与远侧手脚"
+        ignored = set(entry.get("excluded_ticks", []))
+        reasons, suspect = [], set()
+        for label, ticks in (("未检出人物", entry.get("missing", [])), ("原片贴边", entry.get("edge", [])),
+                             ("裁窗切边", entry.get("clip", [])), ("疑似蓝色控片人偶", ap["blue_ticks"]),
+                             ("局部蓝色偏多", ap["tint_ticks"])):
+            valid = set(ticks) - ignored
+            if valid:
+                suspect.update(valid)
+                reasons.append(f"{label} {len(valid)} 帧")
+        if entry.get("median_height", 98) < 98:
+            reasons.append(f"人物偏小（中位高 {entry['median_height']} 像素）")
+        # Link suspect video ticks to actual output frames; never suggest a paid redo
+        # simply because a costume or an excluded tail happens to contain blue.
+        affected = [w["frame"] for w in entry.get("review_windows", [])
+                    if suspect.intersection(range(*w["span"]))]
+        note = "本栏暂未导入" if blocked else "待助手看图"
+        if reasons:
+            note += " · " + "、".join(reasons)
         if entry.get("compare_frames"):
             note += " · 两次回片差异较大，复核转向、腿相与末势"
         out[code] = {"label": note, "blue_ticks": len(ap["blue_ticks"]),
                      "tint_ticks": len(ap["tint_ticks"]),
+                     "affected_frames": affected,
                      "board": entry.get("board"), "compare_frames": entry.get("compare_frames", [])}
+        if blocked or suspect:
+            out[code]["next"] = ("先看原片与对照图，优先重取景或局部修复。"
+                                 "相同问题反复出现时保留最佳结果并标记疑点，其他动作继续。")
     return out
 
 
@@ -682,9 +699,10 @@ def single(a):
             write(dest.with_suffix(".lanes.json"),dict(**item,origin=original_hash,
                                                        task_sha256=report["task_sha256"]))
         review_boards(out, report, {code:spec}, tasks / spec["motion"], getattr(a,"compare",None))
+        report["inspection"] = inspection_summary(report["lanes"])
         write(out/"report.json",report)
     return {"report":str(a.out/"report.json"),"state":{code:state},
-            "inspection":inspection_summary(report["lanes"]),
+            "inspection":report["inspection"],
             "fit":fit,"offset":item["offset"],"fit_warning":item["fit_warning"],
             "ignored_tail":item.get("excluded_ticks",[]),
             "min_margin":item["min_margin"],"tint_ticks":len(item["appearance"]["tint_ticks"])}
@@ -792,10 +810,11 @@ def split(a):
             item.update(status=state, file=dest.name, sha256=digest(dest))
         selected = {row["segment"]:row for row in spec["lanes"] if row["segment"] in report["lanes"]}
         review_boards(out, report, selected, tasks / spec["motion"], getattr(a,"compare",None))
+        report["inspection"] = inspection_summary(report["lanes"])
         write(out / "report.json", report)
     return {"report": str(a.out / "report.json"),
             "state": {k: v["status"] for k, v in report["lanes"].items()},
-            "inspection": inspection_summary(report["lanes"])}
+            "inspection": report["inspection"]}
 
 
 def recover(a):

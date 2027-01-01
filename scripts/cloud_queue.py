@@ -111,7 +111,7 @@ def prior_claims(client, project, resuming):
         for item in page["items"]:
             if (item["segment"].startswith("body:") and item.get("id") not in resuming
                     and item["status"] not in ("succeeded", "failed", "cancelled", "canceled")):
-                claimed.update(item["segment"][5:].split("+"))
+                claimed.update((project, part) for part in item["segment"][5:].split("+"))
         if not page["scope"]["has_more"]:
             return claimed
         require(page["scope"]["next_offset"] > offset, "无法确认旧订单分页")
@@ -183,6 +183,7 @@ def run(args, client):
     ledger = read_log(log)
     active, ready, keys = [], [], set()
     unresolved = []
+    deferred = set()
     delegated = getattr(args, "autopilot", False)
     if delegated:
         require(args.run and not args.refresh, "--autopilot 仅用于 --run，恢复原单请单用 --refresh")
@@ -261,10 +262,7 @@ def run(args, client):
                 for k in ("project", "expected_user_id", "decision_id")),
                 "自动计划须仅含一个项目、同一账号及原 decision_id。不同项目请分开运行")
         for project in {ref["project"] for ref, _, _ in ready}:
-            old = prior_claims(client, project, {r["id"] for r in active if r["project"] == project})
-            for ref, _, _ in ready:
-                if ref["project"] == project:
-                    require(old.isdisjoint(ref["segment"][5:].split("+")), "同段已有云单未结束，请先核对原单")
+            deferred.update(prior_claims(client, project, {r["id"] for r in active if r["project"] == project}))
     deadline = time.monotonic() + args.timeout
     while active or ready:
         index = None
@@ -280,6 +278,9 @@ def run(args, client):
             if index is None:
                 break
             ref, row, opts = ready.pop(index)
+            if any((ref["project"], part) in deferred for part in ref["segment"][5:].split("+")):
+                unresolved.append(f'{ref["project"]} {ref["segment"]} 已有云单未结束，本次未重复提交。请核对原单')
+                continue
             current = inspect(client, opts, ref)
             if delegated:
                 check_delegation(client, ref, row["decision_id"], current["credits"])
@@ -312,15 +313,25 @@ def run(args, client):
                     "接单状态未知，请先核对原单")
             ref["id"] = ack["id"]
             active.append(ref)
-            mcp.event(log, **ref, state="inflight", concurrent=len(active), credits=ack.get("credits"))
-            require(not ack.get("local_warning") and ack["status"] in IN_FLIGHT | {"succeeded"},
+            mcp.event(log, **ref, state="inflight", concurrent=len(active), credits=ack.get("credits"),
+                      **({"prior_takes": ack["prior_takes"]} if ack.get("prior_takes") else {}))
+            require(not ack.get("local_warning") and ack["status"] in IN_FLIGHT | {"succeeded", "unknown"},
                     "订单或本机回执待核实，停止新增")
         for ref in list(active):
             state = client.call("studio_video", action="refresh", id=ref["id"])
             result = state.get("status")
             require(all(state.get(k) == ref[k] for k in ("id", "project", "segment")) and
-                    result in IN_FLIGHT | {"succeeded"}, "任务异常或状态不明，停止新增并核对原单")
-            if result == "succeeded":
+                    result in IN_FLIGHT | {"succeeded", "unknown"}, "任务异常或状态不明，停止新增并核对原单")
+            if result == "unknown":
+                # Keep the existing receipt for --refresh, without spinning or
+                # allowing another paid take for any lane of the same order.
+                active.remove(ref)
+                deferred.update((ref["project"], part) for part in ref["segment"][5:].split("+"))
+                note = ("请用原单和原素材恢复" if state.get("needs_input") and not state.get("cancel_requested")
+                        else "请凭任务编号核对原单")
+                unresolved.append(f'{ref["project"]} {ref["segment"]} {ref["id"]} 待核对，{note}')
+                mcp.event(log, **ref, state=result, credits=state.get("credits"), next=note)
+            elif result == "succeeded":
                 video = client.call("studio_video", action="download", project=ref["project"], id=ref["id"])
                 require(video["id"] == ref["id"] and digest(video["path"]) == video["sha256"], "下载与订单不符，请核对原片")
                 active.remove(ref)

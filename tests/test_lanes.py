@@ -178,9 +178,20 @@ class LaneTimingTest(unittest.TestCase):
             "02": dict(status="review", appearance=dict(blue_ticks=[],tint_ticks=[3,5])),
             "03": dict(status="test_hold", appearance=dict(blue_ticks=[],tint_ticks=[]))})
         self.assertEqual(info["04"]["blue_ticks"],124)
-        self.assertIn("暂停", info["04"]["label"])
-        self.assertIn("人工复核", info["02"]["label"])
-        self.assertIn("暂停", info["03"]["label"])
+        self.assertIn("控片人偶 124 帧", info["04"]["label"])
+        self.assertIn("待助手看图", info["02"]["label"])
+        self.assertIn("暂未导入", info["03"]["label"])
+
+    def test_inspection_maps_suspect_ticks_to_target_frames_and_excludes_redundant_tail(self):
+        row = dict(status="hold", edge=[1, 2], clip=[5], missing=[8], median_height=85,
+                   appearance=dict(blue_ticks=[], tint_ticks=[20, 21, 122]), excluded_ticks=[122, 123],
+                   review_windows=[dict(frame=f, span=span) for f, span in
+                                   [(27,[1, 9]), (28,[9, 20]), (29,[20, 22]), (30,[120, 124])]])
+        result = lanes.inspection_summary({"01": row})["01"]
+        self.assertEqual(result["affected_frames"], [27,29])
+        for reason in ("人物偏小", "贴边 2 帧", "切边 1 帧", "未检出人物 1 帧", "局部蓝色偏多 2 帧"):
+            self.assertIn(reason, result["label"])
+        self.assertIn("保留最佳结果", result["next"])
 
     def test_colored_mannequin_not_recoverable_but_blue_hero_is_valid(self):
         sprite=np.full((160,96,3),128,np.uint8)
@@ -248,7 +259,9 @@ class LaneTimingTest(unittest.TestCase):
                 out = root/name
                 res = lanes.single(SimpleNamespace(task=task, video=video, offset=[0,0], out=out))
                 self.assertEqual(res["state"]["01"],state)
-                info = lanes.read(out/"report.json")["lanes"]["01"]
+                report = lanes.read(out/"report.json")
+                self.assertEqual(report["inspection"], res["inspection"])
+                info = report["lanes"]["01"]
                 self.assertEqual(info["crop"],[16,0,128,160])
                 self.assertEqual(info["ticks"],124)
                 self.assertEqual(len(info["clip"]),0 if left==52 else 124)

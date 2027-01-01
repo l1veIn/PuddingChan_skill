@@ -33,10 +33,10 @@
    {"action":"design_plan","project":"hero_v01","role":"hero_v01","previous_plan":"0123456789ab","feedback":{"pick":"D","keep":"肩甲与腰结的清晰形状、冷色短发","avoid":"双重眼部高光、白甲与围裙连成一片","change":"保留一小块绿色瞳色，压暗远腿，保持原有装饰密度"}}
    ```
    四个新方向依次为精确落实反馈、强化偏好、集中解决弱点、保守探索另一种明暗组织。核对四款都继承了偏好，保持装束与骨架不变。无需换方案时复用已有结果，继续生成仍需有效授权。
-4. 同一轮正面用一次 [`studio_decision choice`](hosts.md#等待玩家决定)。每项 `artifact` 填对应正面原图的 `image.path`。看过原尺寸辨识度、轮廓和握持风险后，手选时在对话展示编号，委托代选时写实际推荐项和依据。核对 `selected_option.artifact` 后只补所选背面。四正一背通常共五张。已获准的背面用图和衣料、格距修整由助手继续，保留原稿与对照。
+4. 同一轮正面用一次 [`studio_decision choice`](../../puddingchan/references/hosts.md#等待玩家决定)。每项 `artifact` 填对应正面原图的 `image.path`。看过原尺寸辨识度、轮廓和握持风险后，手选时在对话展示编号，委托代选时写实际推荐项和依据。核对 `selected_option.artifact` 后只补所选背面。四正一背通常共五张。已获准的背面用图和衣料、格距修整由助手继续，保留原稿与对照。
 5. 全套沿用选定的正背面。先试走路和职业大动作，同帧同坐标叠装备对照原版，原尺寸连播看眼神、发长、衣摆、换脚和握点是否连贯。放大看轮廓有无杂边。遇到疑点看完整取样窗，优先复取，缺正确姿势再补录坏段。
 
-关键特征反复丢失时查[造型排障](troubleshooting.md#关键特征丢失时)。
+关键特征反复丢失时查[造型排障](../../puddingchan/references/troubleshooting.md#关键特征丢失时)。
 
 ## 云端定妆
 
@@ -59,12 +59,12 @@
 
 正面逐款传本次 `plan.options[i].prompt` 全文，`images` 依次放职业正面画布、人物原图，调整轮再追加选中的正面。
 
-3. 复用[对话委托](hosts.md#云端用点)的 `decision_id` 和同账号 `expected_user_id`。沿用 `inspect` 的完整输入，将 action 改为 `submit`，补 `input_sha256`、`max_credits`（本张实时报价）、`upload_approved:true`、`spend_approved:true`。账号、价格或输入有变先核对。登记真实 `job_id` 和模型。
-4. 用 `studio_get_status` 带 `compact:true` 和 `cloud_image_id` 查原单。成功后 `{"action":"poll","project":"hero_v01","job_id":"实际的 aiimg_ 编号"}` 落盘。确认 `succeeded`、`image.path` 并看原图。完成[选款](hosts.md#等待玩家决定)后再按相同步骤为选中的正面生成背面。
+3. 复用[对话委托](../../puddingchan/references/hosts.md#云端用点)的 `decision_id` 和同账号 `expected_user_id`。沿用 `inspect` 的完整输入，将 action 改为 `submit`，补 `input_sha256`、`max_credits`（本张实时报价）、`upload_approved:true`、`spend_approved:true`。账号、价格或输入有变先核对。登记真实 `job_id` 和模型。
+4. 用 `studio_get_status` 带 `compact:true` 和 `cloud_image_id` 查原单。成功后 `{"action":"poll","project":"hero_v01","job_id":"实际的 aiimg_ 编号"}` 落盘。确认 `succeeded`、`image.path` 并看原图。完成[选款](../../puddingchan/references/hosts.md#等待玩家决定)后再按相同步骤为选中的正面生成背面。
 
 背面传本次 `plan.back_prompt` 全文，`images` 依次放职业背面画布、选中正面、人物原图。用同格距、同色阶画同款背影。
 
-取不到图片、超时或退款未明时，按[原生图回执](troubleshooting.md#生图回执异常)处理。
+取不到图片、超时或退款未明时，按[原生图回执](../../puddingchan/references/troubleshooting.md#生图回执异常)处理。
 
 ### 关联、落格、选定
 
@@ -80,7 +80,7 @@
 {"project":"hero_v01","role":"hero_v01","action":"quantize","candidate":1}
 ```
 
-量化会处理目录中的候选，candidate 用于定位本号返回图。逐张查看 `images.preview` 总图、`images.front`、`images.back` 两张原寸图，结合 report 复核格距、贴合率、身高差、色板、五官、手和鞋底。原始大图好看不能替代原尺寸复核。没有视觉能力时将实际图交给玩家或授权视觉代理；不能只读文件名就宣布通过。复核通过后由助手用 `choose` 传相同 project、role、candidate 和实际观察的 why。随后按 [工艺流程](craft-sop.md) 的 `describe` 和四组动作小样继续。单独技能立绘按 [演出层](extras.md) 处理。
+量化会处理目录中的候选，candidate 用于定位本号返回图。逐张查看 `images.preview` 总图、`images.front`、`images.back` 两张原寸图，结合 report 复核格距、贴合率、身高差、色板、五官、手和鞋底。原始大图好看不能替代原尺寸复核。没有视觉能力时将实际图交给玩家或授权视觉代理；不能只读文件名就宣布通过。复核通过后由助手用 `choose` 传相同 project、role、candidate 和实际观察的 why。随后按 [工艺流程](craft-sop.md) 的 `describe` 和四组动作小样继续。单独技能立绘按 [演出层](../../puddingchan/references/extras.md) 处理。
 
 ### 从原始云图重新栅格
 
@@ -124,7 +124,7 @@
 
 ## 只有格距不准时
 
-优先用[原始云图重新栅格](#从原始云图重新栅格)。本机旧流程见[已有落格校位](troubleshooting.md#只有格距不准时)。若原装混入画稿，查[原装残留](troubleshooting.md#动作参考把原装带进了新衣服)。握点正常却断开时查[武器脱手](troubleshooting.md#握点正确仍可能脱手)。
+优先用[原始云图重新栅格](#从原始云图重新栅格)。本机旧流程见[已有落格校位](../../puddingchan/references/troubleshooting.md#只有格距不准时)。若原装混入画稿，查[原装残留](../../puddingchan/references/troubleshooting.md#动作参考把原装带进了新衣服)。握点正常却断开时查[武器脱手](../../puddingchan/references/troubleshooting.md#握点正确仍可能脱手)。
 
 ## 灰边常规质检
 
@@ -135,4 +135,4 @@
 - 保护候选只替换少量不透明边点的 RGB，保留原色板、透明度与坐标。保护头脸、上半轮廓、头心以下 50 像素内的飘发、单像素细线及相邻点。宽幅横姿、头心异常或深浅底对比明显减弱时跳过。长发也可能垂到腰下，不能靠矩形识别所有发丝。
 - `candidates` 只存有改动的整帧副本。未改格沿用原帧，不得把稀疏候选目录当作完整帧库。用深浅底、1× 与 2×，按分段顺序在同一世界坐标并排看原图和候选。核对前后帧、甩发、走路、转身、蝴蝶结和细带，防止一格闪色。疑点不等于缺陷，透明度相同也可能伤及发色。保留有疑问的原帧，必要时先回原片复取。候选不进入选用、合成、前景或打包，不能自动签收、覆盖和发布。
 
-疑似杂点先按[原尺寸检查](troubleshooting.md#小人身旁有孤立像素)核对原片、相邻格和饰品。
+疑似杂点先按[原尺寸检查](../../puddingchan/references/troubleshooting.md#小人身旁有孤立像素)核对原片、相邻格和饰品。

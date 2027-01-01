@@ -1,11 +1,11 @@
 {
   "name": "puddingchan-skill",
-  "version": "0.3.5",
+  "version": "0.3.6",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/l1veIn/PuddingChan_skill.git"
   },
-  "description": "布丁酱 DNF 补丁制作工艺、MCP 调度与离线验收，面向 Codex、DSH 和 Claude Code。",
+  "description": "布丁酱平台助手与可选 DNF 制作工艺，共用 MCP、CLI 和世界知识。",
   "license": "MIT",
   "bin": {
     "pudding": "bin/pudding.cjs"
@@ -31,7 +31,9 @@
     "scripts/lanes.py",
     "scripts/extras-audit.cjs",
     "scripts/weapon-handoff.cjs",
-    "references/*.md"
+    "references/*.md",
+    "craft/SKILL.md",
+    "craft/references/*.md"
   ],
   "keywords": [
     "dnf",

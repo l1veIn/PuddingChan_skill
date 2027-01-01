@@ -42,9 +42,9 @@ $import = Join-Path $skillDir 'scripts/import_legacy.py'
 
 1. 确认 `project.json` 中的职业与本机一致，`studio_get_status.metrics.drawn_frames` 与回执 `frames` 相等。`expected` 表示职业总格数。`run/legacy-import.json` 保留来源及原材料清单指纹，`stages/03_body/legacy/inventory.json` 逐文件列出相对路径、字节和 SHA-256。`run/legacy-ready.json` 保留导入回执与下一步。不要公开含本地路径和私人素材的记录。
 2. 迁移不会自动通过任何检查点。旧审图、原片、任务、旧包与旧选用记录仅作可追溯旁证。旧运行时代码、pickle 缓存、模型、凭据文件和旧审核开关不会装入新运行时。原图层、版本关联、补丁附件、角色专用修补逻辑须逐项复核。旧包不进入新项目交付目录。`studio_video_budget` 会将已有整段画稿暂列 `review`，避免重复派单，剩余为零也不代表已验收。
-3. 若 `runtime` 有值，继续使用本次新建的 `role` 和工坊 `project`。原始画稿副本保留在项目内，当前可编辑画稿位于返回的 `art_dir/帧`。先用 `studio_craft` 的 `boards`、`grip`、`status` 检查总图、脸和原装备，再按流程逐项复核。录像与定妆先作为素材存档，不能沿用旧缓存或把它们当作新任务回执。需补录时先核对定妆和控制片，参照 [接手已有回片](craft-sop.md)。未建立完整的选帧映射前切勿调用全量 `compose` 去覆盖导入帧。
+3. 若 `runtime` 有值，继续使用本次新建的 `role` 和工坊 `project`。原始画稿副本保留在项目内，当前可编辑画稿位于返回的 `art_dir/帧`。先用 `studio_craft` 的 `boards`、`grip`、`status` 检查总图、脸和原装备，再按流程逐项复核。录像与定妆先作为素材存档，不能沿用旧缓存或把它们当作新任务回执。需补录时先核对定妆和控制片，参照 [接手已有回片](../../puddingchan-craft/references/craft-sop.md)。未建立完整的选帧映射前切勿调用全量 `compose` 去覆盖导入帧。
 4. 若 `runtime` 为空，当前逐帧目录为 `<项目>/stages/03_body/legacy/output/<新编号>/native_frames`。编辑本项目内副本后调用 `studio_sync_dnfmodel`，`project` 传新编号，`dnfmodel_root` 传本项目的 `stages/03_body/legacy` 绝对路径，`dnfmodel_id` 传新编号。两种画稿源互斥，不能再把这个项目绑定到另一套工艺角色。需转为工艺模式时使用独立运行时和新编号另建项目。
-5. 对照定妆、循环、完整姿态及原装备后，按 [预算与复用](video.md) 把已核实的段改为 `accepted` 并附真实复核证据，或清除手工 `review` 后使用有效的新审核数据。仅对确认无法复取的问题段标为 `redo`。发布、安装和付费各自按本次授权另行处理。
+5. 对照定妆、循环、完整姿态及原装备后，按 [预算与复用](../../puddingchan-craft/references/video.md) 把已核实的段改为 `accepted` 并附真实复核证据，或清除手工 `review` 后使用有效的新审核数据。仅对确认无法复取的问题段标为 `redo`。发布、安装和付费各自按本次授权另行处理。
 
 ## 分散素材与多次返修
 

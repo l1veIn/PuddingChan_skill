@@ -254,8 +254,42 @@ class QueueTest(unittest.TestCase):
     def test_overlapping_cloud_orders_on_later_page(self):
         self.client.extra_page = True
         with self.assertRaisesRegex(ValueError, "已有云单"): self.execute()
-        self.assertFalse(self.client.jobs)
+        self.assertEqual(set(self.client.jobs), {"request-02", "request-03"})
+        self.assertEqual(self.client.calls.count("download"), 2)
         self.assertEqual(self.client.calls.count("list"), 2)
+
+    def test_unconfirmed_order_only_defers_its_own_lane_and_refresh_never_resubmits(self):
+        original = self.client.call
+        self.data[-1].update(segment="body:01", input_sha256="body:01")
+        def check(tool, **params):
+            job = original(tool, **params)
+            if params["action"] in ("body_submit","refresh") and job is self.client.jobs.get("request-01"):
+                job["status"] = "unknown"
+            return job
+        self.client.call = check
+        with self.assertRaisesRegex(ValueError, r"body:01 vid_[0-9a-f]+ 待核对"):
+            self.execute()
+        self.assertEqual(set(self.client.jobs), {"request-01","request-02","request-03"})
+        self.assertEqual(self.client.calls.count("download"), 2)
+        self.assertEqual(self.client.calls.count("refresh"), 5)
+        self.client.call = original
+        self.args.run, self.args.refresh = False, True
+        self.client.calls.clear()
+        self.execute()
+        self.assertEqual(self.client.calls, ["refresh","download"])
+
+    def test_pilot_scope_is_not_an_interactive_gate(self):
+        self.data[0]["scope"] = "pilot"
+        self.client.signed = False
+        self.data = self.data[:1]
+        self.args.window = 1
+        self.execute()
+        self.assertEqual(len(self.client.jobs), 1)
+
+    def test_authorized_batch_does_not_require_an_old_desktop_checkpoint(self):
+        self.client.signed = False
+        self.execute()
+        self.assertEqual(self.client.calls.count("download"), 4)
 
     def test_wallet_without_batch_limit_allows_multiple_pilots_and_a_large_window(self):
         self.delegate(mode="manual", budget=dict(active=True, enabled=True, remaining_credits=None, wallet_only=True))
