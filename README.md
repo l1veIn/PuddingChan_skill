@@ -78,3 +78,39 @@ npm pack --dry-run --ignore-scripts
 ```
 
 测试使用模拟订单与合成素材，不会提交生成任务。提交改动前核对打包清单，勿提交游戏资源、个人项目、任务记录、账号或凭据。公开仓库内的代码及文档采用 [MIT 许可](LICENSE)，未包含桌面端、模型和角色素材。
+
+## 把自己的工艺接入工坊
+
+直接告诉助手使用自己的方法即可。要在工艺商店显示，把 `pudding-craft.json` 放在已安装 Skill 的 `SKILL.md` 旁边。Skill 的 `name` 与目录名一致。每套工艺有独立编号，入口 Skill 在正文里按编号说明做法，可选的 `skills` 列出其他协作 Skill。
+
+```json
+{
+  "schema": 1,
+  "crafts": [
+    {
+      "id": "pixel-draw",
+      "title": "本机逐帧绘制",
+      "author": "示例作者",
+      "version": "1.0",
+      "summary": "用自训练 LoRA 定妆，直接绘制动作。",
+      "patch_types": ["character"],
+      "services": ["local"],
+      "requirements": "作者自备的模型与 LoRA"
+    },
+    {
+      "id": "pixel-motion",
+      "title": "像素动作",
+      "author": "示例作者",
+      "version": "1.0",
+      "summary": "沿用现成定妆，按需用布丁云录制并修色。",
+      "patch_types": ["character"],
+      "services": ["pudding_video"],
+      "skills": ["palette-helper"]
+    }
+  ]
+}
+```
+
+可选的 `puddingchan-skill-creator` 帮工艺作者编写和校验清单。旧版单条工艺清单仍能读取。用 `pudding studio crafts --type character` 找到本机编号。可声明的服务有 `local`、`assistant`、`pudding_image`、`pudding_video`、`external`，也可以留空数组。服务和协作 Skill 只供选择，助手按需核对可用性。选工艺不会安装依赖或授权花费。
+
+社区目录随签名世界知识更新。维护者将同结构条目及纯文本 `guide` 放入 `workflows.json` 的 `crafts` 数组，审核后签发。纯文字工艺可以不依赖任何特定 Skill。工艺和画面处理方法可以独立于桌面端迭代。

@@ -25,7 +25,7 @@
 
 ## 云端用点
 
-布丁云按[实时价格](../../puddingchan-craft/references/video.md#布丁云计价)从钱包扣点。本人开启「允许助手使用布丁点」并同意本次素材上传和花点后，在原项目调用 `studio_enable_autopilot`，已有委托直接复用。
+用 `studio_generate_image` 或 `studio_video` 的 `inspect` 核对输入，`pricing` 查价。生图可传项目启用的 `stage`，普通视频用场景名（如 `cinematic`），角色控片才用 `body:` 分段。本人开启「允许助手使用布丁点」并同意本次素材上传和花点后，在原项目调用 `studio_enable_autopilot`，已有委托直接复用。
 
 ```json
 {"project":"hero_v01","cloud":true,"cloud_consent":true,"purpose":"用角色参考图、定妆图和控制片制作本体与动作","review_mode":"manual"}

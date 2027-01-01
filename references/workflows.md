@@ -2,6 +2,14 @@
 
 创作引导和大屏共用 [工艺模板](../workflows.json)。制作时先查项目当前计划，不必读完整模板库。以下工具可通过 MCP 调用，也可用同版 `pudding call 工具名` 从标准输入传入 UTF-8 JSON。示例里的项目、版本、步骤、证据必须换成本次实际值。
 
+## 工艺商店
+
+用 `studio_crafts` 传 `patch_type` 看内置、本机与社区工艺。只对选中的 `craft_id` 用 `action=read` 读说明，续作带 `project` 核对版本。新版建项传 `craft_id`，未收录的方法用 `free`。切换用 `action=switch`、项目、新工艺编号和当前 `workflow.craft.fingerprint` 作为 `previous_fingerprint`（旧项目留空字符串）。原有产物和计划保留。旧端没有此工具时直接用指定的方法。
+
+工艺负责做法，平台负责查重、建项、展示、记录和交付。按所选工艺编号进入对应做法，按需使用 `skills` 中的协作工具，根据实际步骤调整看板。按需单独用 `studio_generate_image` 或 `studio_video`，服务声明仅用于展示，上传与用点按本次委托。
+
+外部现成作品直接用 `studio_receive_work`。已有工坊项目用 `studio_prepare_submission` 预检、登记，返回 `checkpoint_args` 时用它发起交付复核。按委托实审本版预览和文件，用 `studio_checkpoint` 记录结果。看板的 `ready` 只表示有成果可看。
+
 ## 从新会话开始
 
 1. 查重后为独立作品调用 `studio_init_project`，指定一项 `patch_types` 即可自动套用默认模板。若玩家选择了细分模板，另传 `workflow_id`。续做直接取项目现有计划。
