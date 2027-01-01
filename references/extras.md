@@ -98,7 +98,7 @@ node scripts/extras-audit.cjs <版本目录>/plan.json
 
 先用 `studio_layers` 的 `action=inspect` 确认本转职确实调用目标。图像层取 images 中的 npk_file、img_path、sha256。Buff 取 buffs 中的 target、sha256，检查 PyAV 和 RAD。没有 PyAV 无法完成该工具的逐帧解码验证。没有 RAD 可先准备 PNG 和复核图，不能报已完成 BK2。只做 Buff 从上节继续，不需要角色本体。下列工坊录制路径使用本机 ComfyUI。本体的 5 秒三栏控片规格不直接套用到独立演出。
 
-1. 已在本项目登记获授权的参考画时，可将 `image_job_id` 设为字面值 `project_reference`，不必为这步重复生图。也可用本项目已保存的 `studio_generate_image` 原图回执 ID。用 `studio_media` 的 `provider=comfyui`、`action=inspect`、`performance=awakening` 或 `buff`，另传 `project`、`image_job_id`、`prompt`、`ratio`、`frames`、`background`、`seed`。使用宿主支持的 73 或 124 帧、24 fps 无声短片。主体无绿色可选 `green`，无蓝色可选 `blue`。需要场景时用 `scene`。先看原图、幕布颜色、动作范围与 GPU 占用，核对是否已有任务。只有需录且获准的本次任务才将 action 改为 `submit` 并补上原样 `input_sha256`。用项目、provider、`action=refresh`、`id` 取回执。等 `status=succeeded` 后，将 `id` 和 `result.sha256` 分别作为下一步的 `job_id`、`source_sha256`。角色本体片、外部视频和未登记的路径都不接受。
+1. 已在本项目登记获授权的参考画时，可将 `image_job_id` 设为字面值 `project_reference`，不必为这步重复生图。也可用本项目已保存的 `studio_generate_image` 原图回执 ID。用 `studio_media` 的 `provider=comfyui`、`action=inspect`、`performance=awakening` 或 `buff`，另传 `project`、`image_job_id`、`prompt`、`ratio`、`frames`、`background`、`seed`。使用宿主支持的 73 或 124 帧、24 fps 无声短片。主体无绿色可选 `green`，无蓝色可选 `blue`。需要场景时用 `scene`。看原图、幕布颜色和动作范围，核对是否已有任务。只有需录且获准的本次任务才将 action 改为 `submit` 并补上原样 `input_sha256`。用项目、provider、`action=refresh`、`id` 取回执。等 `status=succeeded` 后，将 `id` 和 `result.sha256` 分别作为下一步的 `job_id`、`source_sha256`。角色本体片、外部视频和未登记的路径都不接受。
 2. 多帧演出一次选择一层。下例仅说明字段，按本次真实结果填写。端点从 0 起且含首尾。默认使用全部有效帧，设定范围前先看动作，确保没有截断。引擎按完整原层画布等比排版，保留空帧与链接停留。独立有效格多于原片可用帧时停止，不复制或插帧凑数。
 
 ```json

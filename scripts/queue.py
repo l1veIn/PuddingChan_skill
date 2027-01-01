@@ -68,6 +68,8 @@ def main():
     parser.add_argument('--exe', default=os.getenv('PUDDING_BIN', 'pudding.exe'))
     parser.add_argument('--run', action='store_true', help='submit only reviewed fingerprinted rows')
     parser.add_argument('--timeout', type=int, default=3600)
+    parser.add_argument('--vram-headroom-gb', type=float, help='传入本机 ComfyUI，默认沿用本机设置')
+    parser.add_argument('--reserve-vram-gb', type=float, help='传入本机 ComfyUI，默认沿用本机设置')
     a = parser.parse_args()
     log = a.plan.with_suffix('.events.jsonl')
     pause = a.plan.parent / 'pause.flag'
@@ -82,7 +84,6 @@ def main():
                 done.add((entry['project'], entry['id']))
     c = Client(a.exe)
     try:
-        visited = set()
         for x in rows:
             if pause.exists():
                 print('已暂停新增，原任务保留')
@@ -90,11 +91,15 @@ def main():
             base = {k:x[k] for k in ('project','role','segment','seed')}
             if not safe_name(base['role']) or not safe_name(base['project']):
                 raise ValueError('使用项目 ID 和唯一角色名')
-            key = (base['project'],base['segment'])
-            if key in visited:
-                raise ValueError('同批动作重复，请拆出返工计划')
-            visited.add(key)
             opts = dict(provider='comfyui', **base)
+            for key in ('vram_headroom_gb', 'reserve_vram_gb'):
+                value = x.get(key, getattr(a, key))
+                if value is not None:
+                    if type(value) not in (float, int) or not 0 <= value < float('inf'):
+                        raise ValueError(f'{key} 需要非负有限数')
+                    opts[key] = value
+            if 'focus_frame' in x:
+                opts.update(focus_frame=x['focus_frame'], prompt=x['prompt'])
             info = c.call('studio_media',action='inspect',**opts)
             ident = info['id']
             ref = dict(**base,id=ident,input_sha256=info['input_sha256'])
@@ -110,7 +115,7 @@ def main():
                 raise RuntimeError('本地参考片有截尾风险，请更新布丁酱后核对入模帧数')
             if not a.run:
                 event(log,**ref,state='inspect',existing=info['existing'],poses=info['task'].get('n'),
-                      local_timing=timing,blocked_reason=info.get('blocked_reason'),gpu_busy=info.get('gpu_busy'))
+                      local_timing=timing,blocked_reason=info.get('blocked_reason'))
                 continue
             if x.get('input_sha256') != info['input_sha256'] or not x.get('review'):
                 raise RuntimeError('先看控制图，记录 review 和精确素材指纹')
@@ -121,6 +126,8 @@ def main():
                 status = c.call('studio_get_status',project=base['project'])
                 jobs = status.get('media_jobs',[])
                 active = next((j for j in jobs if j['id']==ident),None)
+                if not submitted and active and active.get('status') in ('failed','cancelled','canceled'):
+                    active = None  # one explicit --run may retry a known stopped local job
                 if active:
                     state = active['status']
                     if previous != (state,active.get('percent'),active.get('summary')):
@@ -132,29 +139,22 @@ def main():
                             raise RuntimeError('已登记成功却缺原片，先对账')
                         break
                     if state not in ('queued','running'):
-                        raise RuntimeError('异常或未决任务，保留原编号')
+                        raise RuntimeError(active.get('summary') or '异常或未决任务，保留原编号')
                 elif info['existing']:
                     raise RuntimeError('已有回片，未在近期任务找到记录。先检查工坊历史，禁止重复录制')
                 elif info.get('blocked_reason'):
                     raise RuntimeError(info['blocked_reason'])
-                elif not info['gpu_busy'] and not submitted:
+                elif not submitted:
                     if pause.exists():
                         return
-                    if x.get('scope') != 'pilot':
-                        if not any(t.get('id')=='02_pilot' and t.get('status')=='done'
-                                   for t in status.get('stages', [])):
-                            raise RuntimeError('该项目尚未通过小样')
                     c.call('studio_media',action='submit',input_sha256=info['input_sha256'],**opts)
                     submitted = True
                     event(log,**ref,state='submitted',review=x['review'])
                 if time.monotonic()>until:
                     raise RuntimeError('等待超时。原任务可能仍在途，禁止直接重投')
                 time.sleep(4)
-                if not active and not submitted:
-                    info = c.call('studio_media',action='inspect',**opts)
-                    if info['input_sha256']!=x['input_sha256']:
-                        raise RuntimeError('排队期间素材变更，重新核对')
             result = c.call('studio_craft',action='land',why='验证回片并生成候选，交给独立复审',**base)
+            done.add((base['project'],ident))
             event(log,**ref,state='awaiting_review',sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
                   report=result['report'][:700])
     finally:

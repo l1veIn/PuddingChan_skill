@@ -5,7 +5,7 @@
 - 参考图发在助手对话中，用来确认身份、服装和轮廓。建项时把可读、获授权的本机原图登记为 `reference_image`。参考图只作造型依据，不能直接 `bind_design`，也不得用原图或其转码、拼贴、改尺寸版冒充候选。只有旧工程已审定的同职业定妆可沿用。
 - 新角色先 `design` → `design_plan`，用返回的方案提示词和职业画布，按授权在本机绘制或调用生图工具，保存实际结果。没有生图能力或授权时保留方案，暂停该步。不能仅写提示词就跳到 `quantize`。正背须分别生成，核对入选后才 `choose`。
 - 每段、每栏都打开 `images.timing` 和 `images.review`。看首个正式姿势的原版、原片早中晚、原取样与成帧，核对肩髋角度、哪只脚在前、手臂和头发。正面 A 姿若与原版不同，即便高分也不选。检查腰侧残手、抬手转身和首尾循环，再叠装备。不要把全角色统一改成朝右。
-- 原片有正确姿势就按同姿中心重新选帧。原取样正确但成帧出现残影，先查静止区域继承。整窗都不对再按[重录规则](video.md#同段重录限制)处理。填 `why` 写实看格号、朝向和差异。能看图就调用，只有数值则把对照交给能看图的审阅者，先继续其他段。
+- 原片有正确姿势就按同姿中心重新选帧。原取样正确但成帧出现残影，先查静止区域继承。整窗都不对再按[重录规则](video.md#同段重录)处理。填 `why` 写实看格号、朝向和差异。能看图就调用，只有数值则把对照交给能看图的审阅者，先继续其他段。
 
 ## 定妆
 
@@ -54,14 +54,14 @@
 
 下列调用均为 `studio_generate_image`。示例中的路径、格距、模型和项目值都要替换。正面先做，背面引用正面原图，保证前后服装一致。
 
-1. `{"action":"pricing"}` 读取 `user_id`、`balance_credits`、`image_models[].credits`、`max_inflight_per_user`、`image_idempotency`。核对[实时单价](video.md#布丁云计价)和去重能力。定妆与视频分项记账，共享同一项目上限。
+1. `{"action":"pricing"}` 读取 `user_id`、`balance_credits`、`image_models[].credits`、`max_inflight_per_user`、`image_idempotency`。核对[实时单价](video.md#布丁云计价)和去重能力。定妆与视频分项记账。
 2. 先调用 inspect。只读本地，核对 uploaded 为 false，记录 references 中每张文件的尺寸、摘要以及本次 input_sha256。客户端提示词限 4–2000 字符。
 
 ```json
 {"action":"inspect","project":"hero_v01","take":"look01_front","model":"gpt-image-2.6-flare","size":"1024x1536","images":["stages/02_pilot/craft/画布_正面.png","context/reference-实际摘要.png"],"prompt":"图一决定正面姿势、格距、身高与落脚点，图二决定人物和服装。只画一人，朝屏幕右前方，双手留空、靴底完整。保留深色短披风、琥珀护目镜和青铜扣。纯灰底，无武器、无字、无边框。"}
 ```
 
-3. 复用[对话委托](hosts.md#项目预算)的 `decision_id` 和同账号 `expected_user_id`。沿用 `inspect` 的完整输入，将 action 改为 `submit`，补 `input_sha256`、`max_credits`（本张实时报价）、`upload_approved:true`、`spend_approved:true`。账号、价格或输入有变先核对。登记真实 `job_id` 和模型。
+3. 复用[对话委托](hosts.md#云端用点)的 `decision_id` 和同账号 `expected_user_id`。沿用 `inspect` 的完整输入，将 action 改为 `submit`，补 `input_sha256`、`max_credits`（本张实时报价）、`upload_approved:true`、`spend_approved:true`。账号、价格或输入有变先核对。登记真实 `job_id` 和模型。
 4. 用 `studio_get_status` 带 `compact:true` 和 `cloud_image_id` 查原单。成功后 `{"action":"poll","project":"hero_v01","job_id":"实际的 aiimg_ 编号"}` 落盘。确认 `succeeded`、`image.path` 并看原图。完成[选款](hosts.md#等待玩家决定)后再按相同步骤为选中的正面生成背面。
 
 ```json

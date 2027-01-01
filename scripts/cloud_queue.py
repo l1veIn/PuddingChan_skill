@@ -25,12 +25,15 @@ IN_FLIGHT = {"queued", "submitting", "running"}
 # These historic replies prove non-acceptance. Keep exact matching, retire the obsolete UI path.
 LEGACY_DECLINES = {
     "本项目剩余额度不足，请在「待我处理 → 云端额度」核对原预算，必要时由玩家追加。结束本项目本轮，继续其他独立项目。":
-        "本项目剩余额度不足，先复用原片或继续其他项目。确需续用时由本人在「算力钱包 → 原项目续用余额」确认。",
+        "旧限额不足，请在算力钱包核对用点方式。",
     "云端委托未开启或已关闭。请玩家在「待我处理 → 云端额度」核对预授权，结束本项目本轮，不要换号申请。":
         "云端委托未开启或已关闭。请在「创作设置」核对云端权限，并在原项目对话中确认上传和花点范围。",
 }
 DECLINED = {
     *LEGACY_DECLINES,
+    "已到项目上限，请在算力钱包核对当前授权。",
+    "云端制作未开启或已暂停，请在创作设置核对。",
+    "云端授权暂停或账号、项目不匹配，请核对原委托。",
     "本次委托剩余可用点数不足，先复用已有素材或继续其他项目。充值后如需继续，请本人在「算力钱包 → 原项目续用余额」确认。",
     "本项目剩余额度不足，请核对原云端额度。暂停花点，先复用已有素材或继续其他独立项目。",
     "云端委托未开启或已关闭。请玩家在布丁酱创作设置中核对云端权限和原项目，勿换号申请。",
@@ -43,7 +46,7 @@ DECLINED = {
 
 def explicitly_declined(message):
     return message in DECLINED or bool(re.fullmatch(
-        r"布丁点不足，本次需要 [0-9]+ 点|本项目剩余预算 [0-9]+ 点，本次需要 [0-9]+ 点。(?:请先核对用量并调整项目总上限，未上传。|请先复用已有素材。充值后如需继续，请本人在「算力钱包 → 原项目续用余额」确认，未上传。)",
+        r"布丁点不足，本次需要 [0-9]+ 点|本项目剩余预算 [0-9]+ 点，本次需要 [0-9]+ 点。(?:请在算力钱包核对用点方式，未上传。|请先核对用量并调整项目总上限，未上传。|请先复用已有素材。充值后如需继续，请本人在「算力钱包 → 原项目续用余额」确认，未上传。)",
         message))
 
 
@@ -100,13 +103,14 @@ def inspect(client, opts, ref=None):
     return info
 
 
-def prior_claims(client, project):
+def prior_claims(client, project, resuming):
     claimed = set()
     offset = 0
     while True:
         page = client.call("studio_video", action="list", project=project, limit=100, offset=offset)
         for item in page["items"]:
-            if item["segment"].startswith("body:") and item["status"] not in ("failed", "cancelled", "canceled"):
+            if (item["segment"].startswith("body:") and item.get("id") not in resuming
+                    and item["status"] not in ("succeeded", "failed", "cancelled", "canceled")):
                 claimed.update(item["segment"][5:].split("+"))
         if not page["scope"]["has_more"]:
             return claimed
@@ -123,6 +127,27 @@ def read_log(path):
             if "idempotency_key" in entry:
                 ledger[entry["idempotency_key"]] = entry
     return ledger
+
+
+def lookup_order(client, ref):
+    """Only an explicit negative reply allows an interrupted POST to be retried."""
+    key = ref["idempotency_key"]
+    try:
+        result = client.call("studio_video", action="lookup_order", project=ref["project"],
+                             expected_user_id=ref["expected_user_id"], idempotency_key=key)
+    except RuntimeError as error:
+        raise ValueError("接单结果待确认。请核对原账号和网络，旧版不支持查单时请更新布丁酱并重启助手。"
+                         f"保留原编号。{error}") from error
+    require(isinstance(result, dict) and result.get("project") == ref["project"]
+            and type(result.get("user_id")) is int and result["user_id"] == ref["expected_user_id"]
+            and result.get("key_hash") == hashlib.sha256(key.encode()).hexdigest()
+            and "id" in result and "credits" in result, "查单回执不符，接单结果待确认")
+    ident, cost = result["id"], result["credits"]
+    if ident is None and cost is None:
+        return None
+    require(isinstance(ident, str) and re.fullmatch(r"vid_[a-fA-F0-9]{32}", ident)
+            and type(cost) is int and 0 < cost <= ref["max_credits"], "原单编号或扣点异常，接单结果待确认")
+    return ident
 
 
 def check_delegation(client, ref, decision_id, quote):
@@ -142,29 +167,31 @@ def check_delegation(client, ref, decision_id, quote):
             and auth.get("account") == str(ref["expected_user_id"]) and budget.get("active") is True
             and budget.get("enabled", True) is True,
             "本项目云端授权未生效、已暂停或账号不符。保留原计划，请核对云端权限")
+    if budget.get("wallet_only") is True and budget.get("explicit_limit", False) is False:
+        return  # This is a server-selected policy, never inferred from a null/zero balance.
     remaining = budget.get("remaining_credits")
     require(type(remaining) is int and remaining >= quote,
             "本项目剩余额度不足或待核对。仅暂停本项目，勿重复申请，请玩家在算力钱包核对原项目用点情况")
 
 
 def run(args, client):
+    require(not (args.run and args.refresh), "--refresh 只核对原单，不能同时使用 --run")
     rows = json.loads(args.plan.read_text("utf-8-sig"))
     require(isinstance(rows, list) and rows, "计划需要非空任务数组")
     log = args.plan.with_suffix(".cloud.jsonl")
     pause = args.plan.with_suffix(".pause")
     ledger = read_log(log)
-    active, ready, keys, claims = [], [], set(), set()
+    active, ready, keys = [], [], set()
+    unresolved = []
     delegated = getattr(args, "autopilot", False)
     if delegated:
         require(args.run and not args.refresh, "--autopilot 仅用于 --run，恢复原单请单用 --refresh")
         require({"studio_enable_autopilot", "studio_decision"} <= client.names,
                 "当前工具不支持自动额度，未派单。核对 MCP 和 CLI 版本，旧助手请在任务结束后重启")
     if args.run:
-        require(args.upload_consent and args.spend_consent and args.limit and args.limit > 0,
-                "请提供本批上传与消费许可，以及整个计划的正数点数上限")
-        require(1 <= args.window <= len(rows), "窗口不得超过任务总数")
-        require(not any(row.get("scope") == "pilot" for row in rows) or
-                (len(rows) == 1 and args.window == 1), "首条试录单独提交，核准后再展开")
+        require(args.upload_consent and args.spend_consent, "请确认本批上传与消费许可")
+        require(args.limit is None or args.limit > 0, "指定的批次上限须大于 0")
+        require(args.window >= 1, "窗口须为正整数")
     total = 0
     for row in rows:
         project, segment = row["project"], row["segment"]
@@ -175,9 +202,8 @@ def run(args, client):
             continue
         if row.get("state") in SKIP and not prev:
             continue
-        for part in segment.removeprefix("body:").split("+"):
-            require((project, part) not in claims, "原段重复认领")
-            claims.add((project, part))
+        parts = segment.removeprefix("body:").split("+")
+        require(len(parts) == len(set(parts)), "同一拼录包内原段重复认领")
         if not (args.run or args.refresh):
             info = inspect(client, request(row))
             mcp.event(log, state="inspect", channel="cloud", project=project, segment=segment,
@@ -192,26 +218,40 @@ def run(args, client):
                    project=project, segment=segment, input_sha256=row.get("input_sha256"))
         if prev:
             require(all(prev[k] == v for k, v in ref.items()), "订单与原计划不符，请先核对账本")
-        if declined:
-            if row.get("state") in SKIP:
-                continue
-            # Re-enter all material, price, authority, prior-claim and pilot checks.
-        elif prev:
-            require(prev.get("id"), "接单结果待确认。先查原单，仅可沿用原编号和原参数恢复")
+        if prev and prev.get("id"):
             if prev["state"] == "awaiting_review":
                 require(digest(prev["file"]) == prev["sha256"], "已下载原片有变化，请按原单核实")
             else:
                 active.append(dict(ref, id=prev["id"]))
             continue
+        if prev and not declined:
+            require(prev["state"] == "dispatching", "账本缺少订单编号，接单结果待确认")
+            try:
+                ident = lookup_order(client, ref)
+            except ValueError as error:
+                if not args.refresh:
+                    raise
+                unresolved.append(f"{segment} {error}")
+                continue
+            if ident:
+                active.append(dict(ref, id=ident))
+                continue
+            if args.refresh:
+                unresolved.append(f"{segment} 暂未查到原单，未提交。继续时用原计划、原授权参数和 --run")
+                continue
+        if row.get("state") in SKIP:
+            continue
         opts = request(row)
         inspect(client, opts, ref)
-        require(len(row.get("review", "").strip()) >= 8, "填写 review，说明动作和云录依据")
+        require(len(row.get("review", "").strip()) >= (8 if "role" in opts else 1),
+                "请说明本次录制用途，单录至少 8 个字")
         if "decision_id" in row:
             require(isinstance(row["decision_id"], str) and
                     re.fullmatch(r"[A-Za-z0-9_.:-]{1,80}", row["decision_id"]), "请核实该单的原授权编号")
         ready.append((ref, row, opts))
     if args.run:
-        require(total <= args.limit and set(ledger) <= keys, "整批最高价超过授权或原计划订单被移除，请核对账本")
+        require(args.limit is None or total <= args.limit, "整批最高价超过指定上限")
+        require(set(ledger) <= keys, "原计划订单被移除，请核对账本")
         if delegated and ready:
             # Keep pauses and recovery scoped to one project per plan. Never issue a grant here.
             first = ready[0][1]
@@ -221,20 +261,25 @@ def run(args, client):
                 for k in ("project", "expected_user_id", "decision_id")),
                 "自动计划须仅含一个项目、同一账号及原 decision_id。不同项目请分开运行")
         for project in {ref["project"] for ref, _, _ in ready}:
-            if rows[0].get("scope") != "pilot":
-                status = client.call("studio_get_status", project=project)
-                require(any(x["id"] == "02_pilot" and x["status"] == "done" for x in status["stages"]), "原项目试录尚未通过")
-            old = prior_claims(client, project)
+            old = prior_claims(client, project, {r["id"] for r in active if r["project"] == project})
             for ref, _, _ in ready:
                 if ref["project"] == project:
-                    require(old.isdisjoint(ref["segment"][5:].split("+")), "同段已有云单，请先核对原片、待审和在途")
+                    require(old.isdisjoint(ref["segment"][5:].split("+")), "同段已有云单未结束，请先核对原单")
     deadline = time.monotonic() + args.timeout
     while active or ready:
+        index = None
         while ready and len(active) < args.window:
             if pause.exists():
                 ready.clear()
                 break
-            ref, row, opts = ready.pop(0)
+            # Re-records use distinct idempotency keys. A later take can start
+            # when an earlier take settles, even within this same plan.
+            occupied = {(r["project"], p) for r in active for p in r["segment"][5:].split("+")}
+            index = next((i for i, (r, _, _) in enumerate(ready)
+                          if all((r["project"], p) not in occupied for p in r["segment"][5:].split("+"))), None)
+            if index is None:
+                break
+            ref, row, opts = ready.pop(index)
             current = inspect(client, opts, ref)
             if delegated:
                 check_delegation(client, ref, row["decision_id"], current["credits"])
@@ -257,6 +302,8 @@ def run(args, client):
             except RuntimeError as error:
                 if explicitly_declined(str(error)):
                     mcp.event(log, **ref, state="declined", request_sha256=fingerprint)
+                    if "原项目续用余额" in str(error):
+                        raise RuntimeError("旧限额不足，请在算力钱包核对用点方式。") from None
                     if str(error) in LEGACY_DECLINES:
                         raise RuntimeError(LEGACY_DECLINES[str(error)]) from None
                 # Only a subsequent explicit --run can retry. Never retry in this loop.
@@ -283,8 +330,9 @@ def run(args, client):
                 mcp.event(log, **ref, state=result)
         if active:
             require(time.monotonic() <= deadline, "仍有在途任务，按原编号恢复")
-            if not ready or len(active) >= args.window:
+            if not ready or len(active) >= args.window or index is None:
                 time.sleep(12)
+    require(not unresolved, "；".join(unresolved))
 
 
 def main():
@@ -299,7 +347,7 @@ def main():
     parser.add_argument("--autopilot", action="store_true",
                         help="核对单项目已有的云端授权，支持手选定妆及自动模式。不会开通或追加额度")
     parser.add_argument("--window", type=int, default=1)
-    parser.add_argument("--limit", type=int)
+    parser.add_argument("--limit", type=int, help="可选，仅在用户指定本批总上限时填写")
     parser.add_argument("--timeout", type=int, default=7200)
     args = parser.parse_args()
     client = mcp.Client(args.exe)

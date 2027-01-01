@@ -1,10 +1,10 @@
 # 从一张参考到独立交付
 
-新项目把助手聊天中的参考图与生成的职业定妆分开。按[定妆与首姿检查](art-review.md#从参考到第一帧)实际生图。逐段看首个正式姿势，异常先复取。付费重录前查[同段重录限制](video.md#同段重录限制)。
+新项目把助手聊天中的参考图与生成的职业定妆分开。按[定妆与首姿检查](art-review.md#从参考到第一帧)实际生图。逐段看首个正式姿势，异常先复取。付费重录前查[同段重录](video.md#同段重录)。
 
 ## 明确作品
 
-普通独立角色从已给参考、目标职业、制作范围和本次委托开始。已明确的选择不重复询问。涉及上传或花点先核[项目授权](hosts.md#项目预算)。玩家默认在对话中选正面，明确允许代选时交助手处理。受托助手负责同款背面、衣料修整、试录、挑帧、四组小样和全套质检。
+普通独立角色从已给参考、目标职业、制作范围和本次委托开始。已明确的选择不重复询问。涉及上传或花点先核[项目授权](hosts.md#云端用点)。玩家默认在对话中选正面，明确允许代选时交助手处理。受托助手负责同款背面、衣料修整、试录、挑帧、四组小样和全套质检。
 
 优先看玩家提供的参考和目标服装，混用不同皮肤会导致整套返工。选角以玩家偏好、辨识度、美术表现和游戏原尺寸可读性为先，用握法、剪影和招牌动作评估穿帮风险。多角色先做默认可并装组合。每个共用槽只放一个默认外观，同槽的高人气替换款独立打包，并注明会影响哪些职业。不要为了等量凑数重复人物。真人或梗角色先听玩家提供的原声、确认经典服装，区分梗来源和实际录音。
 
@@ -47,7 +47,7 @@
 - 只填空项，同样内容可续用。某段出现旧服装或缺动作描述时，在 description 中另外加 `"actions":{"04":"Walk to the right, alternating legs. Keep both hands empty."}`，键用本职业的两位段号，值为该段完整英文动作，保留另外六项原文。已写入的冲突内容会被保护，勿覆盖。工具不改动作审核标记。动作仍要逐一复核。
 - 本机手工维护的旧工艺角色六项对应 config_dir/描述.json 的“外观、X、who、perf、no、keep”。MCP 不接收此文件路径或任意 JSON 修改请求。
 
-## MCP 本地单卡录制与扩展
+## MCP 本地录制与扩展
 
 1. 调用 `studio_craft {"action":"check"}` 检查 cpu_missing 和 h3_ready，再用 `studio_media {"action":"probe"}` 核对 configured、native_runtime 和 local_parallelism。本地 MiniMax H3 使用 `provider:"comfyui"`。缺运行时按 [宿主配置](hosts.md) 处理，不擅自切付费通道。
 2. 先用 `studio_get_status {"project":"hero_v01"}` 续查审核和在途，再用 `studio_video_budget {"action":"estimate","project":"hero_v01","mode":"local"}` 获取本职业分段。查 segments 总数、solo 的 id 和 label、reused_ids、waiting_ids。首次只估算，不把在途或待审段再次发单。已确定本机路线时按照 [视频预算](video.md) 保存计划。这里 `segment` 是两位数字字符串，勿加 `body:` 前缀。
@@ -65,9 +65,9 @@
 {"action":"inspect","provider":"comfyui","project":"hero_v01","role":"hero_v01","segment":"04","seed":415}
 ```
 
-核对 task.name、task.pic2、local_timing、id 和 input_sha256。existing 为真先看旧片。遇到 legacy_take_to_review、blocked_reason、gpu_busy 或同段在途时先核实并等待。确认可录才向 `studio_media` 发送同一组参数，把 action 改为 submit 并加入这次返回的 input_sha256。不需要图片地址、视频地址、云端付款或上传参数。
+核对 task.name、task.pic2、local_timing、id 和 input_sha256。existing 为真先看旧片。同段在途先查进度。录制时向 `studio_media` 发送同一组参数，把 action 改为 submit 并加入这次返回的 input_sha256。不需要图片地址、视频地址、云端付款或上传参数。
 
-5. 按返回的 id 从 `studio_get_status` 的 media_jobs 查 queued、running、succeeded 或 failed。本机不用 refresh。快照只显示最近 8 条，及时记下段、种子、摘要、id、状态和 output。任务移出列表时按原参数再 inspect，查 existing、在途和旧记录。没有证据时不要重发。单卡同一工艺工作区一单完成再接下一单，CPU 可同时审上一条。参考 [视频与排队](video.md) 处理暂停、旧片或输入冲突。
+5. 按返回的 id 从 `studio_get_status` 的 media_jobs 查 queued、running、succeeded 或 failed。本机不用 refresh。快照只显示最近 8 条，及时记下段、种子、摘要、id、状态和 output。任务移出列表时按原参数再 inspect，查 existing、在途和旧记录。没有证据时不要重发。参考 [视频与排队](video.md) 处理暂停、旧片或输入冲突。
 6. worker 在工艺角色目录保存录像，验帧数、24 fps 和分辨率后将原片副本写入项目 `stages/02_pilot/raw/`。扩展阶段的本地原片也在这里，以 output 为准。succeeded 只表示完成录制。**无需搬片、改名或调用导入**，直接向 `studio_craft` 发送同段同种子的落格请求。若已核实原片 SHA-256 可另传 recording_sha256；input_sha256 是送录条件摘要，不能代替原片摘要。
 
 ```json
@@ -106,6 +106,6 @@
 适用于只有 MCP、无法运行脚本的助手，或已有本机原片且需要按本批授权转云端补一段。沿用当前角色和项目。先核对[本地制作环境](hosts.md#本地制作环境)，再查 `studio_get_status`、`studio_video_budget` 与视频订单，核实输入、账号、余额和限额。用 `studio_video` 的 `list` 明传 `project`，可进一步按 `segment` 筛选。分页按账号扫描，`scope.has_more` 为真时即使本页为空也用 `scope.next_offset` 继续查，`account_total` 是账号总数。没准备动作则先 `studio_craft prepare`。若 `cloud_motion.error` 非空，保留母片、核查原因并恢复后复验，不能绕过校验。不要因片段失败换项目或清账。云端和本机有各自的收费与执行约束。
 
 1. `studio_video` 传 `{"action":"body_inspect","project":"my_patch","role":"Hero01","segment":"body:04","stage":"02_pilot"}`。段号按实际，正式本体用 `03_body`。本机自动读取前后定妆、动作与提示词。核对 `ready`、`prompt`、`targets`、`references`、`credits` 和 `input_sha256`。超长时只会将匹配的模板语句缩写，必须核对定妆、动作、握点、远近腿与末势。仍超限时显式传精简过的 `prompt` 再检查。参考片为 120 帧 5 秒，回片另行解码。不得把客户或服务密钥作为参数。
-2. 在原授权范围内复用 `decision_id`。保留上一步参数改为 `body_submit`，附 `why`、`expected_user_id`、原 `input_sha256`、`upload_approved:true`、`spend_approved:true`、本单报价 `max_credits` 和固定唯一 `idempotency_key`。提交前记下编号。中断先查列表，仅用原单号与原参数恢复。补录另查[同段重录限制](video.md#同段重录限制)。
+2. 在原授权范围内复用 `decision_id`。保留上一步参数改为 `body_submit`，附 `why`（至少 8 字）、`expected_user_id`、原 `input_sha256`、`upload_approved:true`、`spend_approved:true`、本单报价 `max_credits` 和固定唯一 `idempotency_key`。提交前记下编号。中断先查列表，仅用原单号与原参数恢复。补录另查[同段重录](video.md#同段重录)。
 3. 拿到 id 后用 `studio_get_status` 传 `project`、`compact:true`、`cloud_video_id`，后续带上 cursor 与 wait_seconds 等待。任务成功后用 `studio_video` 传 `{"action":"body_take","id":"订单编号","project":"my_patch","role":"Hero01","segment":"body:04","stage":"02_pilot","seed":901}`，seed 仅为本机未使用的录像编号。它只查原单、下载、校验及还原画布，保留原片。若 `hold` 查原片与报告，禁止强行登记或自动再付费。若成功先读 `poses`，检查姿势与末帧，按 `next` 原样调用 `studio_craft` 落格。原片下载成功或工坊登记不代表选用。 核对全片前景与 fit、offset、report。先平移裁窗保持原比例，确实装不下时才缩放保全。依据最后有效停姿及选帧范围核对 ignored_tail，末势未结束不可忽略，原片和有效取帧窗必须保留。
-4. 看落格返回的审图与时序图，对每处重点格解释正背、换腿、伸手和握点。先在真实停姿中复取，不能用单帧重绘、镜像或拼贴补齐。到达预算时停止提交，交接余额与待查原片。三栏订单继续按 [逐栏复核](lanes.md) 的独立拆栏步骤办理。
+4. 看落格返回的审图与时序图，对每处重点格解释正背、换腿、伸手和握点。先在真实停姿中复取，不能用单帧重绘、镜像或拼贴补齐。余额或玩家指定上限不足时，继续处理已有原片。三栏订单继续按 [逐栏复核](lanes.md) 的独立拆栏步骤办理。

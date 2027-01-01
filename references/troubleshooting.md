@@ -7,12 +7,12 @@
 在原项目继续，不重建、清空记录或重发旧待办。遇到「已有预算记录」「请去工坊授权」时按以下顺序处理。
 
 1. 确认工具真已更新。用 `pudding_doctor` 的 `doctor.pudding_version` 核对当前 MCP 进程，用 `pudding --version --json` 核对 CLI，读实际加载的 Skill 的 `package.json`。0.3.3 起支持原地接续。体检还会返回 `runtime.running_version`（当前进程）和 `runtime.managed_version`（核实过的本机安装版本，未知时为空）。`runtime.reconnect_required` 为真时先保存进度，等当前操作完成，重启助手后重读 Skill。若仍连旧进程，等其手头任务完成后重启助手并重新核对。期间可用[同版 CLI](#三种入口)，保留原会话的项目 ID、选款和用户原话。
-2. 用 `studio_get_status`、`studio_decision triage` 并按原项目及 `id` 用 `get` 核对版本、账号、材料和委托。先查[在途单及实扣](#未决订单与额度)，复取原片和已选图。有效委托复用原回执，不申请第二份。账号不符先回原账号，暂停、拒绝、已生效后撤销均保留。退回按原意见修订。
+2. 用 `studio_get_status`、`studio_decision triage` 核对进度，取回[在途单](#未决订单与额度)与已选图，按原项目和账号续作。
 3. 按下表处理仍未解决的步骤。旧请求、提示音、撤销记录和一句「继续」都不代表新授权。缺许可只在聊天里问缺项，先推进不受影响的工作。
 
 | 原记录 | 处理 |
 |---|---|
-| `authorize` | 未生效旧请求可自动归为 `cancelled`。`resume_hint=cloud_consent` 时只按同一账号、原项目实际获得的上传和花点许可走[对话委托](hosts.md#项目预算)。例如从未生效的 35 点记录已撤销，原约定手动选款，确认许可后仍传 `project_limit=35`、`review_mode=manual`。`explicit_consent` 时核实该项具体操作的许可。 |
+| `authorize` | 旧请求已取消时，沿用玩家实际委托，按[云端用点](hosts.md#云端用点)在原项目接续。 |
 | `choice` | 同版按[对话选款](hosts.md#等待玩家决定)处理，已选图复用原回执。材料变化后按新版重新展示，不套用旧选择。 |
 | `review` 指定亲审，`resume_hint=manual_review` | 助手先核查并展示该版材料，等玩家在聊天中明确回复「通过复核」或「退回修改」。仅在原话为这两句之一时调用 `studio_decision`，传 `action=review_reply`、`project`、`id`、展示时的 `evidence_sha256` 和原话 `user_reply`。核对结果。这仅记录原复核，不批准其他操作。 |
 | 受托实审的 `review` | 原关联检查点仍为 `open` 时，打开材料复查本版证据与指纹，用下例记录助手意见。退回用 `reject` 和具体原因。未绑定检查点且确已废弃的请求，核实委托后才用 `cancel`，按[真实阶段实审](hosts.md#复核与全自动)。 |
@@ -29,9 +29,7 @@
 ## 未决订单与额度
 
 - 断线后回到原项目和账号查单。生图用 `studio_generate_image list`，视频用 `studio_video list` 并按 `scope.has_more`、`scope.next_offset` 翻完。保持原 `take` 或 `idempotency_key`、输入摘要、素材和单价核对同一笔，去重能力不明时停止新增。
-- `authorization_required` 核对账号、是否已开通云端制作及本次授权。`budget_exhausted` 区分项目余额与钱包余额，说明已花、在途、可用和下一单报价。项目上限不因充值、换助手或重启而提高。工具查不到当前权益时保留工程，完成仍可进行的本地部分。
-- 旧版 `project_budget` 核对本人、账号和同一授权用途，`resolved`、`decision.action=grant` 和 `budget.active` 同时成立才可在原范围内复用。`desktop` 和 `delegated` 是历史来源。单笔旧授权只对应同一操作、原账号、原素材摘要、原订单键和价格，时效十分钟。已执行的订单只查原单。
-- 旧协议可能要求 `retry_decision_id`。只沿用真实且匹配本单的历史授权，缺许可时停该段，优先从原片复取。对话委托项目无需重发旧式请求。详见[当前重录规则](video.md#同段重录限制)。
+- `authorization_required` 核对当前账号的「允许使用布丁点」开关与本次委托。`budget_exhausted` 查余额、在途预扣和玩家指定的限额。旧客户端和助手一并更新。
 
 ### 生图回执异常
 
@@ -115,7 +113,7 @@ DSH、DeepSeek 等上下文较短的助手每次只处理一件事。先列项�
 - 独立 EXE 能执行原版检索、回放、工程管理、语音对账和 IMG 封包。工艺中的像素处理、视频解码和生成需要相应运行时。云端角色优先用[托管工具](hosts.md#本地制作环境)。仅在需要本机录制时探测 ComfyUI。已有可用运行时直接沿用，避免覆盖。没有显卡可在 CPU 做取证、控制片、配音、封包与审核，动态生成可选获授权的云端或导入已有片。
 - 玩家选用手动配置的本机工艺环境时，助手按实际结果调用 `pudding runtime init --python <解释器绝对路径> --game <已确认的ImagePacks2>`。它将内置生产工具展开到用户数据目录，返回版本路径，保留已有目录，不装模型。studio_craft 的 check 返回 cpu_missing、h3_ready 和报告。本地 H3 不可用时仍可走 CPU 路径。
 - 以下仅用于诊断旧版手工环境。CPU 依赖按 check 返回的模块名核对。PIL 对应 Pillow，cv2 由 opencv-python-headless 或 opencv-python 提供，二者只选一个。已有可用的 cv2 就沿用，新建无窗口的 CPU 环境优先选择 opencv-python-headless。sklearn 对应 scikit-learn，其他常见模块为 numpy、scipy、av、psutil。优先使用已有可用的 64 位解释器。不要在布丁酱托管目录或系统解释器安装其他包。无法加载二进制模块时再实际 import 检查，不用只找得到包名作为成功证据。独立的帧表与图像演出编码主要使用 NumPy 和 Pillow。Buff 另需 av 和已获许可的本机 RAD 编码器，旧手工环境未配置托管媒体工具时，原有 ffmpeg 和 ffprobe 路径仍可用。
-- 已有可信工艺目录时在工坊的生成设置里选择含 新工艺.py 和 配置.json 的目录，以及 Python 可执行文件。核对配置中的游戏目录、工作区、ComfyUI、模型、端口与共享锁。本地录制还要检查 ComfyUI 的解释器和节点。不能从他人目录复制密钥或虚拟环境。用 `pudding runtime plan` 只演练本地模型部署。展示许可、磁盘量和下载计划，用户同意后才可由助手运行 `pudding runtime install --agree-model-license`。取证和 CPU 工序无需下载模型。
+- 已有工艺目录时，在工坊生成设置中选择含 新工艺.py 和 配置.json 的目录与 Python。按需核对 ComfyUI、节点、模型和端口。`pudding runtime plan` 预览部署，用户同意模型许可后用 `pudding runtime install --agree-model-license`。
 - PUDDING_BIN 指向同版 CLI。PUDDING_DATA_DIR、PUDDING_STUDIO_ROOT、PUDDING_GAME_DIR、PUDDING_KIT_DIR、PUDDING_PYTHON 可在单次隔离进程指定本地数据、项目、客户端、既有运行时和 CPU 解释器，优先于默认值。测试与实际用户目录分离，不把这些值写回开源仓库。
 - 助手只使用经过验证的发行二进制。Node 启动器在明确的 PUDDING_BIN、已安装的用户目录和真实 EXE 路径中查找。bootstrap 默认只验证本地文件。远端获取仅接受已确认 Release 的 HTTPS 地址和独立可信 SHA-256，校验通过才装。没有可核验发行件时停在本地，不猜下载地址。
 
@@ -130,7 +128,7 @@ DSH、DeepSeek 等上下文较短的助手每次只处理一件事。先列项�
 
 如果眼神依赖瞳色、发饰依赖单个高光，先在原尺寸检查它与邻色能否分开。在静态正面只剩一格的特征，列入走路和大动作的逐帧复核清单。侧面、闭眼与真实遮挡要分别记录。比较定妆图、控制片、回片同姿窗口及量化结果，区分动态生成与落格造成的丢失。统计脸区颜色只能提供线索，不能代替找准眼睛。保留局部有辨识度的连贯色块，别扩大整只眼睛或叠加闪点。
 
-需要验证提示词时，先核实试录授权与预算。对照试验锁定正背原稿、动作片、参数和种子，只改一个约束，独立存档，保留首录。反复丢失时回查定妆，先在同一造型和授权范围内修整。涉及更换已定造型且无授权时停下该项，不能按自动检查比例升高判为通过。试录记录与最终交付各自验收，武器置顶检查不能替代 FRONT 遮挡复核。
+对照试验锁定正背原稿、动作片、参数和种子，只改一个约束，独立存档，保留首录。反复丢失时回查定妆，先在同一造型和授权范围内修整。涉及更换已定造型且无授权时停下该项，不能按自动检查比例升高判为通过。试录记录与最终交付各自验收，武器置顶检查不能替代 FRONT 遮挡复核。
 
 银发或白甲在放大时发糊、走路时瞳色跳动、飘带外沿有灰边时，可按需查[浅色角色案例 · 诺艾尔](art-case-light-colors.md)。先定位出现问题的环节，沿用现有默认工艺。
 

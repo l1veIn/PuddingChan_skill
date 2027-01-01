@@ -73,7 +73,7 @@
 & $py -B -X utf8 $lanes split --pack $pack --video $original --only $bad --offset $dx $dy --out $retry
 ```
 
-原片确实无可用姿势才单独重录坏段。保持合格栏及审核记录不变，禁止重投原三栏。一个坏栏可先交本机精修，其他角色继续并行。
+按需补录或在本机精修，复用合格栏及其审核记录。
 
 ## 4. 只登记签收的一栏
 

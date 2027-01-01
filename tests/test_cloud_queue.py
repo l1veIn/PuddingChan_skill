@@ -1,5 +1,6 @@
 """Offline fake MCP. No account, video service, media upload or billing."""
 from contextlib import redirect_stdout
+import hashlib
 import importlib.util
 import io
 import json
@@ -43,6 +44,12 @@ class Stub:
             return dict(input_sha256=args["segment"], ready=True, credits=self.price,
                         video_price={"original_credits": 3, "credits": self.price},
                         references=[dict(frames=self.frames, seconds=5, sha256="a"*64)])
+        if action == "lookup_order":
+            key = args["idempotency_key"]
+            assert args == dict(action=action, project="trial", expected_user_id=9, idempotency_key=key)
+            job = self.jobs.get(key, {})
+            return dict(project="trial", user_id=9, key_hash=hashlib.sha256(key.encode()).hexdigest(),
+                        id=job.get("id"), credits=job.get("credits"))
         if action in ("submit", "body_submit"):
             key = args["idempotency_key"]
             assert args["spend_approved"] and args["upload_approved"] and key not in self.jobs
@@ -50,7 +57,7 @@ class Stub:
             assert args["input_sha256"] == args["segment"]
             if action == "body_submit":
                 assert args["role"] == "demo" and args["why"]
-            self.jobs[key] = dict(id=key, project=args["project"], segment=args["segment"],
+            self.jobs[key] = dict(id=f"vid_{len(self.jobs):032x}", project=args["project"], segment=args["segment"],
                                   status="queued", credits=self.price)
             self.peak = max(self.peak, sum(x["status"] != "succeeded" for x in self.jobs.values()))
             if self.unknown:
@@ -60,7 +67,7 @@ class Stub:
         if action == "refresh":
             if self.break_after_ack:
                 raise TimeoutError("refresh")
-            job = self.jobs[key]
+            job = next(x for x in self.jobs.values() if x["id"] == key)
             job["status"] = "running" if job["status"] == "queued" else "succeeded"
             return job
         if action == "download":
@@ -141,7 +148,8 @@ class QueueTest(unittest.TestCase):
                 return self.grant
             if params.get("action") in ("body_submit", "submit"):
                 self.assertEqual(params["decision_id"], "first-grant")
-                self.grant["budget"]["remaining_credits"] -= params["max_credits"]
+                if not self.grant["budget"].get("wallet_only"):
+                    self.grant["budget"]["remaining_credits"] -= params["max_credits"]
             return original(tool, **params)
 
         self.client.call = check
@@ -239,7 +247,7 @@ class QueueTest(unittest.TestCase):
         self.assertFalse(self.client.jobs)
 
     def test_overlapping_claims(self):
-        self.data[1]["segment"] = "body:01+04+05"
+        self.data[1]["segment"] = "body:01+04+01"
         with self.assertRaisesRegex(ValueError, "重复认领"): self.execute()
         self.assertFalse(self.client.jobs)
 
@@ -249,20 +257,82 @@ class QueueTest(unittest.TestCase):
         self.assertFalse(self.client.jobs)
         self.assertEqual(self.client.calls.count("list"), 2)
 
-    def test_single_pilot(self):
-        self.data[0]["scope"] = "pilot"
-        with self.assertRaises(ValueError): self.execute()
-        self.assertFalse(self.client.jobs)
+    def test_wallet_without_batch_limit_allows_multiple_pilots_and_a_large_window(self):
+        self.delegate(mode="manual", budget=dict(active=True, enabled=True, remaining_credits=None, wallet_only=True))
+        self.args.window = 100
+        self.args.limit = None
         self.client.signed = False
-        self.data = self.data[:1]
-        self.args.window = 1
+        for row in self.data[:3]:
+            row["scope"] = "pilot"
         self.execute()
-        self.assertEqual(len(self.client.jobs), 1)
+        self.assertEqual(len(self.client.jobs), 4)
+        self.assertEqual(self.client.peak, 4)
+        self.execute()
+        self.assertEqual(self.client.calls.count("body_submit"), 4)
 
-    def test_failed_gate(self):
-        self.client.signed = False
-        with self.assertRaisesRegex(ValueError, "试录"): self.execute()
+    def test_unknown_remaining_or_explicit_user_limits_never_infer_wallet(self):
+        self.delegate(budget=dict(active=True, enabled=True, remaining_credits=None))
+        self.args.limit = None
+        for flag in (None, False, 1, "true"):
+            self.grant["budget"]["wallet_only"] = flag
+            with self.assertRaisesRegex(ValueError, "剩余额度不足"):
+                self.execute()
+        self.grant["budget"]["wallet_only"] = True
+        self.args.limit = 2
+        with self.assertRaisesRegex(ValueError, "超过指定上限"):
+            self.execute()
+        self.args.limit = None
+        self.args.plan.with_suffix(".pause").touch()
+        self.execute()
         self.assertFalse(self.client.jobs)
+
+    def test_new_key_can_repeat_settled_segment_without_overlapping_orders(self):
+        self.args.window = 8
+        self.data[1].update(segment="body:01",input_sha256="body:01")
+        original = self.client.call
+        def checked(tool, **params):
+            if params.get("action") == "list":
+                return dict(items=[dict(status="succeeded",segment="body:01")],scope=dict(has_more=False))
+            if params.get("action") == "body_submit":
+                self.assertFalse(any(j["segment"]==params["segment"] and j["status"]!="succeeded"
+                                     for j in self.client.jobs.values()))
+            return original(tool, **params)
+        self.client.call = checked
+        self.execute()
+        self.assertEqual(self.client.peak,3)
+        self.assertEqual(len(self.client.jobs),4)
+
+    def test_local_forwards_per_row_options_and_same_segment_seeds_no_gpu_or_pilot_gate(self):
+        calls, jobs = [], {}
+        folder = self.args.plan.parent
+        class Local:
+            def call(self, tool, **params):
+                if tool == "studio_get_status":
+                    return {"media_jobs":list(jobs.values()),"stages":[]}
+                if tool == "studio_craft":
+                    return {"report":"ok"}
+                calls.append(params)
+                ident = str(params["seed"])
+                if params["action"] == "inspect":
+                    return dict(id=ident, input_sha256="input", gpu_busy=True, existing=False,
+                                local_timing=dict(source_frames=120,pad_frames=4,model_frames=124,output_frames=124))
+                path=folder / (ident+".mp4")
+                path.write_bytes(b"stub")
+                jobs[ident]=dict(status="succeeded",id=ident,output=str(path))
+                return jobs[ident]
+            def close(self):
+                pass
+        row=dict(project="a",role="demo",segment="01",input_sha256="input",review="已看")
+        self.args.plan.write_text(json.dumps([dict(row,seed=1),dict(row,seed=1),
+                                               dict(row,seed=4,reserve_vram_gb=0)]),encoding="utf8")
+        with patch.object(cloud.mcp, "Client", lambda _: Local()), patch.object(
+                cloud.mcp.sys, "argv", ["queue.py",str(self.args.plan),"--run","--vram-headroom-gb","5.25"]), redirect_stdout(io.StringIO()):
+            cloud.mcp.main()
+        sent=[p for p in calls if p["action"]=="submit"]
+        self.assertEqual([p["seed"] for p in sent],[1,4])
+        self.assertTrue(all(p["vram_headroom_gb"]==5.25 for p in calls))
+        self.assertNotIn("reserve_vram_gb",sent[0])
+        self.assertEqual(sent[1]["reserve_vram_gb"],0)
 
     def test_unknown_or_expensive_price(self):
         for price in (None, 2):
@@ -270,11 +340,99 @@ class QueueTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "核价"): self.execute()
         self.assertFalse(self.client.jobs)
 
-    def test_unacknowledged_order_is_never_replayed(self):
+    def test_lost_ack_recovers_existing_id_without_requote_or_new_authorization(self):
+        self.data = self.data[:1]
+        self.delegate(budget=dict(active=True, remaining_credits=1))
         self.client.unknown = True
         with self.assertRaises(TimeoutError): self.execute()
-        self.client.unknown = False
-        with self.assertRaisesRegex(ValueError, "待确认"): self.execute()
+        self.client.price = 10
+        self.client.calls.clear()
+        self.execute()
+        self.execute()
+        self.assertEqual(self.client.calls, ["lookup_order", "refresh", "refresh", "download"])
+        self.assertEqual(len(self.checks), 1)
+        self.assertEqual(self.grant["budget"]["remaining_credits"], 0)
+
+    def test_no_order_refresh_never_posts_and_run_rechecks_original_request(self):
+        self.data = self.data[:1]
+        self.delegate()
+        original, sent = self.client.call, []
+
+        def disconnect(tool, **params):
+            if params.get("action") == "body_submit":
+                sent.append(params)
+                if len(sent) == 1:
+                    raise TimeoutError("before post")
+            return original(tool, **params)
+
+        self.client.call = disconnect
+        with self.assertRaises(TimeoutError):
+            self.execute()
+        self.args.run, self.args.refresh, self.args.autopilot = False, True, False
+        self.client.calls.clear()
+        with self.assertRaisesRegex(ValueError, "暂未查到"):
+            self.execute()
+        self.assertEqual(self.client.calls, ["lookup_order"])
+        self.args.run, self.args.refresh, self.args.autopilot = True, False, True
+        self.client.price = 2
+        with self.assertRaisesRegex(ValueError, "核价"):
+            self.execute()
+        self.client.price = 1
+        self.grant["mode"] = "paused"
+        with self.assertRaisesRegex(ValueError, "授权未生效"):
+            self.execute()
+        self.grant["mode"] = "manual"
+        self.args.spend_consent = False
+        with self.assertRaisesRegex(ValueError, "消费许可"):
+            self.execute()
+        self.args.spend_consent = True
+        self.data[0]["prompt"] = "changed"
+        with self.assertRaisesRegex(ValueError, "原编号和原参数"):
+            self.execute()
+        del self.data[0]["prompt"]
+        self.assertEqual(len(sent), 1)
+        self.execute()
+        self.assertEqual(sent, [sent[0], sent[0]])
+        self.assertEqual(len(self.client.jobs), 1)
+
+    def test_uncertain_lookup_never_replays_or_confuses_other_users(self):
+        self.client.unknown = True
+        with self.assertRaises(TimeoutError):
+            self.execute()
+        original = self.client.call
+        for reply in [None, {}, {"user_id": 10}, {"project": "different"}, {"key_hash": "bad"},
+                      {"id": None}, {"credits": None}, {"credits": 2}]:
+            def invalid(tool, **params):
+                self.assertEqual(params["action"], "lookup_order")
+                if reply is None:
+                    raise RuntimeError("unsupported action")
+                if not reply:
+                    return {}
+                return dict(original(tool, **params), **reply)
+            self.client.call = invalid
+            with self.assertRaisesRegex(ValueError, "旧版" if reply is None else "待确认"):
+                self.execute()
+        self.assertEqual(self.client.calls.count("body_submit"), 1)
+
+    def test_interrupted_row_does_not_block_refresh_of_sibling_or_escape_batch_limit(self):
+        original = self.client.call
+
+        def disconnect(tool, **params):
+            if params.get("action") == "body_submit" and params["segment"] == "body:02":
+                raise TimeoutError("before post")
+            return original(tool, **params)
+
+        self.client.call = disconnect
+        with self.assertRaises(TimeoutError):
+            self.execute()
+        self.client.call = original
+        self.args.run, self.args.refresh = False, True
+        with self.assertRaisesRegex(ValueError, "暂未查到"):
+            self.execute()
+        self.assertEqual(self.client.calls.count("download"), 1)
+        self.args.run, self.args.refresh, self.args.limit = True, False, 3
+        with self.assertRaisesRegex(ValueError, "超过指定上限"):
+            self.execute()
         self.assertEqual(self.client.calls.count("body_submit"), 1)
 
     def test_preorder_denial_rechecks_original_authorization_and_request(self):
@@ -303,7 +461,7 @@ class QueueTest(unittest.TestCase):
                 self.execute()
             self.assertNotIn("待我处理", str(raised.exception))
             if n == 1:
-                self.assertIn("原项目续用余额", str(raised.exception))
+                self.assertIn("算力钱包核对用点方式", str(raised.exception))
             if n == 2:
                 self.assertIn("创作设置", str(raised.exception))
             self.assertEqual(len(attempts), n + 1)
@@ -319,10 +477,6 @@ class QueueTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "授权未生效"):
             self.execute()
         self.grant["mode"] = "automatic"
-        self.client.signed = False
-        with self.assertRaisesRegex(ValueError, "试录"):
-            self.execute()
-        self.client.signed = True
         self.data[0]["prompt"] = "changed"
         with self.assertRaisesRegex(ValueError, "原编号和原参数"):
             self.execute()
@@ -366,8 +520,10 @@ class QueueTest(unittest.TestCase):
         self.client.call = call
         with self.assertRaises(RuntimeError):
             self.execute()
-        with self.assertRaisesRegex(ValueError, "待确认"):
-            self.execute()
+        self.args.run, self.args.refresh = False, True
+        self.execute()
+        self.assertEqual(self.client.calls.count("lookup_order"), 1)
+        self.assertEqual(self.client.calls.count("download"), 1)
         self.assertEqual(self.client.calls.count("body_submit"), 1)
 
     def test_dialog_preorder_refusals_are_exact_matches_only(self):
